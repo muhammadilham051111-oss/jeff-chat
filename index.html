@@ -13,71 +13,71 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --bg-app: #070d11;
-  --bg-panel: #0e171d;
-  --bg-header: #131f27;
-  --bg-elevated: #192832;
-  --bg-hover: #1e2f3b;
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --text-main: #f0f6fa;
-  --text-muted: #8fa3b0;
-  --accent: #00c49a;
-  --accent-soft: rgba(0, 196, 154, 0.14);
-  --accent-contrast: #06120f;
-  --bubble-out: #0b5a4a;
-  --bubble-in: #182630;
-  --glow: rgba(0, 196, 154, 0.28);
+  --bg-app: #f3f7f6;
+  --bg-panel: #ffffff;
+  --bg-header: #f8fbfa;
+  --bg-elevated: #eef4f2;
+  --bg-hover: #e2ede9;
+  --border-subtle: rgba(15, 35, 30, 0.09);
+  --text-main: #10201c;
+  --text-muted: #587069;
+  --accent: #009e7c;
+  --accent-soft: rgba(0, 158, 124, 0.13);
+  --accent-contrast: #ffffff;
+  --bubble-out: #d4f3ea;
+  --bubble-in: #ffffff;
+  --glow: rgba(0, 158, 124, 0.18);
 }
 
 html[data-theme="midnight"] {
-  --bg-app: #070913;
-  --bg-panel: #0d1122;
-  --bg-header: #121830;
-  --bg-elevated: #182040;
-  --bg-hover: #1f2952;
-  --border-subtle: rgba(130, 160, 255, 0.1);
-  --text-main: #f2f5ff;
-  --text-muted: #8c99c4;
-  --accent: #5b8cff;
-  --accent-soft: rgba(91, 140, 255, 0.16);
-  --accent-contrast: #080d1e;
-  --bubble-out: #24459c;
-  --bubble-in: #161e3b;
-  --glow: rgba(91, 140, 255, 0.28);
+  --bg-app: #f2f5fc;
+  --bg-panel: #ffffff;
+  --bg-header: #f7f9fe;
+  --bg-elevated: #eaf0fb;
+  --bg-hover: #dce6f9;
+  --border-subtle: rgba(20, 35, 75, 0.09);
+  --text-main: #121c38;
+  --text-muted: #5a688f;
+  --accent: #3b6ef6;
+  --accent-soft: rgba(59, 110, 246, 0.13);
+  --accent-contrast: #ffffff;
+  --bubble-out: #dce7ff;
+  --bubble-in: #ffffff;
+  --glow: rgba(59, 110, 246, 0.18);
 }
 
 html[data-theme="sunset"] {
-  --bg-app: #12090c;
-  --bg-panel: #1b0e13;
-  --bg-header: #24131a;
-  --bg-elevated: #2e1922;
-  --bg-hover: #3a202b;
-  --border-subtle: rgba(255, 150, 180, 0.12);
-  --text-main: #fff2f6;
-  --text-muted: #bd94a2;
-  --accent: #ff5e8a;
-  --accent-soft: rgba(255, 94, 138, 0.16);
-  --accent-contrast: #1e070e;
-  --bubble-out: #7d223f;
-  --bubble-in: #28151d;
-  --glow: rgba(255, 94, 138, 0.3);
+  --bg-app: #fcf4f6;
+  --bg-panel: #ffffff;
+  --bg-header: #fff8fa;
+  --bg-elevated: #faebef;
+  --bg-hover: #f4dce3;
+  --border-subtle: rgba(70, 20, 35, 0.09);
+  --text-main: #291219;
+  --text-muted: #825865;
+  --accent: #e14172;
+  --accent-soft: rgba(225, 65, 114, 0.13);
+  --accent-contrast: #ffffff;
+  --bubble-out: #ffdce6;
+  --bubble-in: #ffffff;
+  --glow: rgba(225, 65, 114, 0.18);
 }
 
 html[data-theme="aurora"] {
-  --bg-app: #080b14;
-  --bg-panel: #0e1324;
-  --bg-header: #141b33;
-  --bg-elevated: #1b2442;
-  --bg-hover: #232f54;
-  --border-subtle: rgba(168, 130, 255, 0.14);
-  --text-main: #f5f3ff;
-  --text-muted: #9e96c9;
-  --accent: #a855f7;
-  --accent-soft: rgba(168, 85, 247, 0.18);
-  --accent-contrast: #140724;
-  --bubble-out: #5b21b6;
-  --bubble-in: #18203b;
-  --glow: rgba(168, 85, 247, 0.32);
+  --bg-app: #f6f3fc;
+  --bg-panel: #ffffff;
+  --bg-header: #faf8ff;
+  --bg-elevated: #efe9fc;
+  --bg-hover: #e3daf9;
+  --border-subtle: rgba(45, 22, 85, 0.09);
+  --text-main: #1d1233;
+  --text-muted: #6c5b8f;
+  --accent: #8b3dff;
+  --accent-soft: rgba(139, 61, 255, 0.13);
+  --accent-contrast: #ffffff;
+  --bubble-out: #eadcff;
+  --bubble-in: #ffffff;
+  --glow: rgba(139, 61, 255, 0.18);
 }
 
 * {
@@ -106,17 +106,17 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   background-image:
     radial-gradient(circle at 15% 15%, var(--glow) 0%, transparent 42%),
     radial-gradient(circle at 85% 85%, rgba(255, 255, 255, 0.025) 0%, transparent 45%),
-    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+    radial-gradient(rgba(16, 32, 28, 0.05) 1px, transparent 0);
   background-size: 100% 100%, 100% 100%, 24px 24px;
   transition: background-color 0.35s ease;
 }
 
 .bubble-out {
-  background: linear-gradient(135deg, var(--bubble-out), color-mix(in srgb, var(--accent) 26%, var(--bubble-out)));
+  background: linear-gradient(135deg, var(--bubble-out), color-mix(in srgb, var(--accent) 18%, var(--bubble-out)));
   color: var(--text-main);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
   border-radius: 18px 5px 18px 18px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 4px 14px rgba(16, 32, 28, 0.07);
 }
 
 .bubble-in {
@@ -124,7 +124,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   color: var(--text-main);
   border: 1px solid var(--border-subtle);
   border-radius: 5px 18px 18px 18px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 14px rgba(16, 32, 28, 0.06);
 }
 
 @keyframes msgPop {
@@ -179,7 +179,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 <body class="h-dvh w-screen overflow-hidden flex">
 
 <!-- Animated Loading Splash Screen -->
-<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#070d11] transition-all duration-500 ease-out">
+<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#f3f7f6] transition-all duration-500 ease-out">
   <div class="splash-orb absolute w-72 h-72 rounded-full bg-[#00c49a]/15 blur-3xl pointer-events-none"></div>
   <div class="splash-orb absolute w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl translate-x-24 translate-y-20 pointer-events-none" style="animation-delay: -2s;"></div>
 
@@ -193,11 +193,11 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   </div>
 
   <div class="text-center space-y-1.5 relative z-10">
-    <div class="text-2xl font-extrabold tracking-tight text-white">JefriChat</div>
+    <div style="color: #10201c;" class="text-2xl font-extrabold tracking-tight">JefriChat</div>
     <div id="splashStatusText" class="text-xs font-medium text-[#8fa3b0] tracking-wide">Menyiapkan ruang obrolan...</div>
   </div>
 
-  <div class="mt-7 w-44 h-1.5 rounded-full bg-white/10 overflow-hidden relative z-10">
+  <div class="mt-7 w-44 h-1.5 rounded-full bg-black/10 overflow-hidden relative z-10">
     <div class="splash-shimmer w-1/2 h-full rounded-full bg-gradient-to-r from-transparent via-[#00c49a] to-transparent"></div>
   </div>
 </div>
@@ -307,10 +307,21 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     <footer id="chatComposer" style="background: var(--bg-header); border-color: var(--border-subtle);" class="px-3 sm:px-4 py-2.5 border-t flex items-end gap-2 shrink-0">
       <input type="file" id="imgFileInput" accept="image/*" class="hidden" onchange="onSelectImage(event)">
       <button type="button" onclick="document.getElementById('imgFileInput').click()" title="Kirim Foto" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">📎</button>
-      <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 border rounded-2xl px-3.5 py-2 flex items-center">
+      <button type="button" id="vnRecordBtn" onclick="toggleVoiceRecording()" title="Rekam Voice Note" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">🎤</button>
+      <div id="normalTextInputWrap" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 border rounded-2xl px-3.5 py-2 flex items-center">
         <textarea id="msgInput" rows="1" placeholder="Tulis pesan..." style="color: var(--text-main);" class="w-full bg-transparent text-sm placeholder:opacity-50 focus:outline-none resize-none max-h-28 leading-snug"></textarea>
       </div>
-      <button type="button" onclick="sendMessage()" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 16px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 hover:scale-105 active:scale-95 transition">➤</button>
+      <div id="vnRecordingWrap" style="background: var(--bg-elevated); border-color: rgba(244, 63, 94, 0.45);" class="hidden flex-1 border rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-bold text-rose-400">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+          <span id="vnTimerText">00:00</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="cancelVoiceRecording()" style="background: var(--bg-hover);" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold">Batal</button>
+          <button type="button" onclick="finishAndSendVoiceNote()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3 py-1 rounded-xl text-[11px] font-bold">Kirim VN</button>
+        </div>
+      </div>
+      <button type="button" id="sendTextBtn" onclick="sendMessage()" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 16px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 hover:scale-105 active:scale-95 transition">➤</button>
     </footer>
   </div>
 </main>
@@ -1115,7 +1126,7 @@ function initRealtimeEngine() {
 
       if (filtered.length > 0) {
         const last = filtered[filtered.length - 1];
-        scheduleRoomPreviewUpdate(roomId, last.image ? '📷 Foto' : last.text, last.time);
+        scheduleRoomPreviewUpdate(roomId, last.audio ? '🎤 Voice Note' : (last.image ? '📷 Foto' : last.text), last.time);
       }
 
       if (activeRoomId === roomId) {
@@ -1161,7 +1172,7 @@ function initRealtimeEngine() {
           type: 'private',
           peerId: senderCleanId,
           name: savedAlias || msg.senderName || senderCleanId,
-          lastMsg: msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai'),
+          lastMsg: msg.audio ? '🎤 Voice Note' : (msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai')),
           lastTime: msg.time || Date.now()
         });
         saveRooms();
@@ -1176,7 +1187,7 @@ function initRealtimeEngine() {
         roomMessagesCache[msg.roomId].push(msg);
       }
 
-      scheduleRoomPreviewUpdate(msg.roomId, msg.image ? '📷 Foto' : msg.text, msg.time);
+      scheduleRoomPreviewUpdate(msg.roomId, msg.audio ? '🎤 Voice Note' : (msg.image ? '📷 Foto' : msg.text), msg.time);
 
       if (activeRoomId === msg.roomId) {
         enqueueIncomingMessage(msg);
@@ -1372,7 +1383,7 @@ function buildMessageElement(msg, animate = false) {
   }
 
   if (msg.replyTo) {
-    html += `<div style="border-color: var(--accent);" class="mb-1.5 p-2 rounded-xl bg-black/25 border-l-4 text-xs">
+    html += `<div style="border-color: var(--accent);" style="background: rgba(16, 32, 28, 0.05);" class="mb-1.5 p-2 rounded-xl border-l-4 text-xs">
       <div style="color: var(--accent);" class="font-bold text-[11px]">${esc(msg.replyTo.senderName)}</div>
       <div class="opacity-80 truncate">${esc(msg.replyTo.text)}</div>
     </div>`;
@@ -1380,6 +1391,14 @@ function buildMessageElement(msg, animate = false) {
 
   if (msg.image) {
     html += `<img src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5">`;
+  }
+
+  if (msg.audio) {
+    const durLabel = msg.audioDuration ? ` (${esc(msg.audioDuration)})` : '';
+    html += `<div class="mb-1.5 min-w-[190px] max-w-[260px]">
+      <audio controls preload="metadata" src="${msg.audio}" class="w-full h-9 rounded-xl"></audio>
+      <div class="text-[10px] opacity-75 mt-1">🎤 Voice Note${durLabel}</div>
+    </div>`;
   }
 
   html += `<div class="flex flex-wrap items-end justify-end gap-2">
@@ -1486,7 +1505,7 @@ function renderMessages(scrollToBottom = true) {
 }
 
 function setReply(msg) {
-  replyTarget = { id: msg.id, senderName: msg.senderName, text: msg.image ? '📷 Foto' : msg.text };
+  replyTarget = { id: msg.id, senderName: msg.senderName, text: msg.audio ? '🎤 Voice Note' : (msg.image ? '📷 Foto' : msg.text) };
   document.getElementById('replySenderName').innerText = replyTarget.senderName;
   document.getElementById('replyPreviewText').innerText = replyTarget.text;
   document.getElementById('replyBar').classList.remove('hidden');
@@ -1525,6 +1544,187 @@ function onSelectImage(e) {
 function clearImageAttachment() {
   pendingImage = null;
   document.getElementById('imagePreviewBar').classList.add('hidden');
+}
+
+
+let mediaRecorderRef = null;
+let vnChunks = [];
+let vnStartTime = 0;
+let vnTimerInterval = null;
+let vnLastDurationSec = 0;
+
+function formatDuration(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60).toString().padStart(2, '0');
+  const rem = (s % 60).toString().padStart(2, '0');
+  return `${m}:${rem}`;
+}
+
+function setVnUiRecording(active) {
+  const textWrap = document.getElementById('normalTextInputWrap');
+  const vnWrap = document.getElementById('vnRecordingWrap');
+  const sendBtn = document.getElementById('sendTextBtn');
+  const recBtn = document.getElementById('vnRecordBtn');
+
+  if (active) {
+    if (textWrap) textWrap.classList.add('hidden');
+    if (sendBtn) sendBtn.classList.add('hidden');
+    if (vnWrap) vnWrap.classList.remove('hidden');
+    if (recBtn) {
+      recBtn.style.background = 'rgba(244, 63, 94, 0.22)';
+      recBtn.style.color = '#fb7185';
+    }
+  } else {
+    if (vnWrap) vnWrap.classList.add('hidden');
+    if (textWrap) textWrap.classList.remove('hidden');
+    if (sendBtn) sendBtn.classList.remove('hidden');
+    if (recBtn) {
+      recBtn.style.background = 'var(--bg-elevated)';
+      recBtn.style.color = 'inherit';
+    }
+  }
+}
+
+async function toggleVoiceRecording() {
+  if (!activeRoomId || !myProfile) return;
+  const room = rooms.find(x => x.id === activeRoomId);
+  const peerId = getPeerIdFromRoom(room);
+  if (peerId && isUserBlocked(peerId)) return;
+
+  if (mediaRecorderRef && mediaRecorderRef.state === 'recording') {
+    finishAndSendVoiceNote();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    alert('Perangkat atau WebView ini belum mendukung perekaman suara.');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    let chosenMime = '';
+    for (const m of mimeCandidates) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
+        chosenMime = m;
+        break;
+      }
+    }
+
+    vnChunks = [];
+    mediaRecorderRef = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+
+    mediaRecorderRef.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) vnChunks.push(ev.data);
+    };
+
+    mediaRecorderRef.onstop = () => {
+      try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    };
+
+    mediaRecorderRef.start();
+    vnStartTime = Date.now();
+    vnLastDurationSec = 0;
+    document.getElementById('vnTimerText').innerText = '00:00';
+    setVnUiRecording(true);
+
+    clearInterval(vnTimerInterval);
+    vnTimerInterval = setInterval(() => {
+      vnLastDurationSec = Math.floor((Date.now() - vnStartTime) / 1000);
+      const timerEl = document.getElementById('vnTimerText');
+      if (timerEl) timerEl.innerText = formatDuration(vnLastDurationSec);
+      if (vnLastDurationSec >= 120) {
+        finishAndSendVoiceNote();
+      }
+    }, 300);
+  } catch (err) {
+    alert('Izin mikrofon ditolak atau tidak tersedia.');
+  }
+}
+
+function stopVnRecorderOnly() {
+  clearInterval(vnTimerInterval);
+  vnTimerInterval = null;
+  setVnUiRecording(false);
+}
+
+function cancelVoiceRecording() {
+  stopVnRecorderOnly();
+  if (mediaRecorderRef) {
+    const rec = mediaRecorderRef;
+    mediaRecorderRef = null;
+    rec.onstop = () => {
+      try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    };
+    try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
+  }
+  vnChunks = [];
+}
+
+function finishAndSendVoiceNote() {
+  if (!mediaRecorderRef || !activeRoomId || !myProfile) {
+    stopVnRecorderOnly();
+    return;
+  }
+
+  const room = rooms.find(x => x.id === activeRoomId);
+  const targetRoomId = activeRoomId;
+  const targetPeerId = room && room.type === 'private' ? getPeerIdFromRoom(room) : null;
+  const targetReply = replyTarget || null;
+  const durationLabel = formatDuration(Math.max(1, vnLastDurationSec));
+  const rec = mediaRecorderRef;
+  mediaRecorderRef = null;
+
+  stopVnRecorderOnly();
+
+  rec.onstop = () => {
+    try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    const blobType = rec.mimeType || 'audio/webm';
+    const blob = new Blob(vnChunks, { type: blobType });
+    vnChunks = [];
+    if (!blob.size) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const audioDataUrl = reader.result;
+      if (!audioDataUrl) return;
+
+      const msgObj = {
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        roomId: targetRoomId,
+        peerId: targetPeerId,
+        senderId: myProfile.id,
+        senderName: myProfile.name,
+        text: '',
+        image: null,
+        audio: audioDataUrl,
+        audioDuration: durationLabel,
+        replyTo: targetReply,
+        time: Date.now()
+      };
+
+      cancelReply();
+
+      if (!roomMessagesCache[targetRoomId]) roomMessagesCache[targetRoomId] = [];
+      roomMessagesCache[targetRoomId].push(msgObj);
+      scheduleRoomPreviewUpdate(targetRoomId, '🎤 Voice Note', msgObj.time);
+      if (activeRoomId === targetRoomId) {
+        enqueueIncomingMessage(msgObj);
+        const box = document.getElementById('messagesContainer');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+
+      if (socket && socket.connected) {
+        socket.emit('send_message', msgObj);
+      }
+    };
+    reader.readAsDataURL(blob);
+  };
+
+  try {
+    if (rec.state !== 'inactive') rec.stop();
+  } catch (e) {}
 }
 
 function sendMessage() {
