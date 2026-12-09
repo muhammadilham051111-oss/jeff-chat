@@ -218,6 +218,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     </div>
 
     <div class="flex items-center gap-1" style="color: var(--text-muted);">
+      <button type="button" onclick="openJefriBotPage()" title="Buka Jefri Bot AI" style="background: var(--accent-soft); color: var(--accent);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">🤖</button>
       <button type="button" onclick="openContactsModal()" title="Kontak Tersimpan" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">📇</button>
       <button type="button" onclick="openNewChatModal('private')" title="Chat Privat" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">💬</button>
       <button type="button" onclick="openNewChatModal('group')" title="Grup" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">👥</button>
@@ -255,11 +256,12 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     <div style="background: var(--accent-soft); border-color: var(--border-subtle);" class="w-20 h-20 rounded-3xl border flex items-center justify-center text-4xl mb-4 shadow-lg">💬</div>
     <h1 class="text-2xl font-extrabold tracking-tight mb-2">Mulai Mengobrol</h1>
     <p style="color: var(--text-muted);" class="text-xs sm:text-sm max-w-sm leading-relaxed mb-6">
-      Pilih obrolan di sebelah kiri atau mulai chat privat maupun grup baru menggunakan ID atau kode ruang.
+      Pilih obrolan di sebelah kiri, mulai chat privat maupun grup baru, atau buka Jefri Bot AI.
     </p>
     <div class="flex flex-wrap justify-center gap-2.5 text-xs">
       <button type="button" onclick="openNewChatModal('private')" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 8px 20px var(--glow);" class="px-5 py-2.5 font-bold rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition">💬 Chat Privat</button>
       <button type="button" onclick="openNewChatModal('group')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="px-5 py-2.5 font-semibold rounded-2xl border hover:opacity-90 transition">👥 Grup Baru</button>
+      <button type="button" onclick="openJefriBotPage()" style="background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent);" class="px-5 py-2.5 font-bold rounded-2xl border hover:opacity-90 transition">🤖 Jefri Bot AI</button>
     </div>
   </div>
 
@@ -473,7 +475,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   </div>
 </div>
 
-<!-- Settings Modal (Only Theme & Block List; no API key view/edit) -->
+<!-- Settings Modal -->
 <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
   <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md rounded-3xl p-5 space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto">
     <div class="flex items-center justify-between">
@@ -594,6 +596,14 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 <script>
 let ACTIVE_ENDPOINT_URL = '';
 
+function openJefriBotPage() {
+  const returnUrl = location.href.split('?')[0];
+  try {
+    localStorage.setItem('jefrichat_return_url', returnUrl);
+  } catch (e) {}
+  location.href = './jefri-bot.html?from=' + encodeURIComponent(returnUrl);
+}
+
 async function fetchLatestServerUrl() {
   try {
     const res = await fetch('./server.json?t=' + Date.now(), { cache: 'no-store' });
@@ -634,16 +644,8 @@ try { myProfile = JSON.parse(localStorage.getItem('jefrichat_profile') || 'null'
 
 let rooms = [];
 try { rooms = JSON.parse(localStorage.getItem('jefrichat_rooms') || '[]'); } catch (e) { rooms = []; }
+rooms = rooms.filter(r => r && r.id !== 'AI-JEFF' && !r.isJeffAi && r.peerId !== 'AI-JEFF');
 if (rooms.length === 0) {
-  rooms.push({
-    id: 'AI-JEFF',
-    type: 'private',
-    peerId: 'AI-JEFF',
-    name: 'Jeff AI',
-    isJeffAi: true,
-    lastMsg: 'Ketuk untuk mulai chat & masukkan kode',
-    lastTime: Date.now()
-  });
   rooms.push({
     id: 'GRP-UMUM01',
     type: 'group',
@@ -651,8 +653,8 @@ if (rooms.length === 0) {
     lastMsg: 'Selamat datang!',
     lastTime: Date.now()
   });
-  saveRooms();
 }
+saveRooms();
 
 let blockedUsers = [];
 try { blockedUsers = JSON.parse(localStorage.getItem('jefrichat_blocked') || '[]'); } catch (e) { blockedUsers = []; }
@@ -757,7 +759,6 @@ let pendingVideo = null;
 let pendingVideoName = '';
 let socket = null;
 
-// Riwayat pesan dikelola langsung di memori sesi dari server (tanpa membebani localStorage HP)
 const roomMessagesCache = {};
 const roomHasMoreMap = {};
 const INITIAL_MSG_BATCH = 60;
@@ -880,7 +881,6 @@ function isUserBlocked(userId) {
   return blockedUsers.some(u => u.id.toUpperCase() === String(userId).toUpperCase());
 }
 
-
 let savedContacts = [];
 try { savedContacts = JSON.parse(localStorage.getItem('jefrichat_contacts') || '[]'); } catch (e) { savedContacts = []; }
 
@@ -917,7 +917,6 @@ function upsertContact(userId, alias, originalName) {
   }
   saveContactsStorage();
 
-  // Sync display name in existing private room & active header
   const pairId = myProfile ? 'PRV-' + [myProfile.id, cleanId].sort().join('_') : null;
   rooms.forEach(r => {
     const rPeer = getPeerIdFromRoom(r);
@@ -1532,10 +1531,8 @@ function openRoom(roomId) {
   cancelReply();
   clearImageAttachment();
   refreshBlockUIForActiveRoom();
-  refreshJeffAiHeaderAndComposer();
   renderRoomList();
   renderMessages(true);
-  showJeffAiPromptCardIfNeeded();
 
   if (socket && socket.connected) {
     socket.emit('join_room', { roomId, limit: INITIAL_MSG_BATCH });
@@ -1598,8 +1595,6 @@ function buildMessageElement(msg, animate = false) {
   } else if (msg.image) {
     html += `<img data-chat-img="1" src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5 cursor-zoom-in hover:brightness-95 transition">`;
   }
-
-
 
   html += `<div class="flex flex-wrap items-end justify-end gap-2">
     <span class="whitespace-pre-wrap break-words text-left flex-1 min-w-[60px]">${esc(msg.text || '')}</span>
@@ -1736,7 +1731,6 @@ function renderMessages(scrollToBottom = true) {
   if (scrollToBottom) {
     box.scrollTop = box.scrollHeight;
   }
-  showJeffAiPromptCardIfNeeded();
 }
 
 function setReply(msg) {
@@ -1842,8 +1836,6 @@ function clearImageAttachment() {
   document.getElementById('imagePreviewBar').classList.add('hidden');
 }
 
-
-
 let peerConn = null;
 let localCallStream = null;
 let callState = {
@@ -1865,7 +1857,6 @@ const rtcConfig = {
     { urls: 'stun:stun1.l.google.com:19302' }
   ]
 };
-
 
 let ringtoneCtx = null;
 let ringtoneInterval = null;
@@ -2257,23 +2248,9 @@ function bindCallSocketEvents() {
   });
 }
 
-
 function sendMessage() {
   if (!activeRoomId || !myProfile) return;
   const room = rooms.find(x => x.id === activeRoomId);
-  if (isJeffAiRoom(room)) {
-    if (!jeffAiUnlocked) {
-      showJeffAiPromptCardIfNeeded();
-      return;
-    }
-    const inpAi = document.getElementById('msgInput');
-    const txtAi = (inpAi?.value || '').trim();
-    if (!txtAi) return;
-    inpAi.value = '';
-    inpAi.style.height = 'auto';
-    sendMessageToJeffAi(txtAi);
-    return;
-  }
   const peerId = getPeerIdFromRoom(room);
   if (peerId && isUserBlocked(peerId)) return;
 
@@ -2561,292 +2538,9 @@ function dismissSplashScreen() {
   }, 650);
 }
 
-function ensureJeffAiRoomExists() {
-  if (!rooms.some(r => r.id === 'AI-JEFF' || r.isJeffAi)) {
-    rooms.unshift({
-      id: 'AI-JEFF',
-      type: 'private',
-      peerId: 'AI-JEFF',
-      name: 'Jeff AI',
-      isJeffAi: true,
-      lastMsg: 'Ketuk untuk mulai chat & masukkan kode',
-      lastTime: Date.now()
-    });
-    saveRooms();
-  }
-}
-
-function isJeffAiRoom(room) {
-  return Boolean(room && (room.id === 'AI-JEFF' || room.isJeffAi || room.peerId === 'AI-JEFF'));
-}
-
-let jeffAiUnlocked = false;
-try {
-  jeffAiUnlocked = localStorage.getItem('jefrichat_jeff_ai_unlocked') === '1';
-} catch (e) { jeffAiUnlocked = false; }
-
-let jeffAiHistory = [];
-try {
-  jeffAiHistory = JSON.parse(localStorage.getItem('jefrichat_jeff_ai_history') || '[]');
-} catch (e) { jeffAiHistory = []; }
-
-function saveJeffAiState() {
-  try {
-    localStorage.setItem('jefrichat_jeff_ai_unlocked', jeffAiUnlocked ? '1' : '0');
-    localStorage.setItem('jefrichat_jeff_ai_history', JSON.stringify(jeffAiHistory.slice(-8)));
-  } catch (e) {}
-}
-
-function buildFullGeminiKeyFromCode(rawInput) {
-  let cleaned = String(rawInput || '').trim().replace(/\s+/g, '');
-  if (!cleaned) return '';
-  if (!cleaned.toUpperCase().startsWith('AQ')) {
-    cleaned = 'AQ' + cleaned;
-  }
-  return cleaned;
-}
-
-function showJeffAiPromptCardIfNeeded() {
-  const box = document.getElementById('messagesContainer');
-  if (!box || !activeRoomId) return;
-  const room = rooms.find(x => x.id === activeRoomId);
-  if (!isJeffAiRoom(room)) {
-    document.getElementById('jeffAiCodePromptCard')?.remove();
-    return;
-  }
-  if (jeffAiUnlocked) {
-    document.getElementById('jeffAiCodePromptCard')?.remove();
-    return;
-  }
-
-  let card = document.getElementById('jeffAiCodePromptCard');
-  if (!card) {
-    card = document.createElement('div');
-    card.id = 'jeffAiCodePromptCard';
-    card.style.background = 'var(--bg-panel)';
-    card.style.borderColor = 'var(--border-subtle)';
-    card.className = 'max-w-md mx-auto my-3 p-4 rounded-3xl border shadow-lg space-y-3';
-    card.innerHTML = `
-      <div class="flex items-center gap-2.5">
-        <div style="background: var(--accent-soft); color: var(--accent);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-extrabold text-base shrink-0">🤖</div>
-        <div>
-          <div class="text-sm font-extrabold">Jeff AI Meminta Kode</div>
-          <div id="jeffAiPromptSub" style="color: var(--text-muted);" class="text-[11px] leading-snug">Masukkan kode akses (tanpa 2 huruf depan) untuk mengaktifkan Jeff AI.</div>
-        </div>
-      </div>
-      <div class="space-y-2">
-        <input type="password" id="jeffAiCodeInput" autocomplete="off" placeholder="Masukkan kode di sini..." style="background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-main);" class="w-full px-3.5 py-2.5 border rounded-2xl text-xs focus:outline-none">
-        <div id="jeffAiCodeStatus" class="text-[11px] font-semibold hidden"></div>
-        <button type="button" id="jeffAiSubmitCodeBtn" onclick="submitJeffAiCode()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 rounded-2xl text-xs font-extrabold hover:opacity-95 transition">Oke</button>
-      </div>
-    `;
-    box.appendChild(card);
-    box.scrollTop = box.scrollHeight;
-  }
-}
-
-async function submitJeffAiCode() {
-  const inputEl = document.getElementById('jeffAiCodeInput');
-  const statusEl = document.getElementById('jeffAiCodeStatus');
-  const btnEl = document.getElementById('jeffAiSubmitCodeBtn');
-  if (!inputEl) return;
-
-  const rawVal = inputEl.value.trim();
-  if (!rawVal) {
-    if (statusEl) {
-      statusEl.className = 'text-[11px] font-semibold text-rose-400';
-      statusEl.innerText = 'Silakan masukkan kode terlebih dahulu.';
-      statusEl.classList.remove('hidden');
-    }
-    return;
-  }
-
-  const fullKey = buildFullGeminiKeyFromCode(rawVal);
-  const serverUrl = getServerUrl();
-  if (!serverUrl) {
-    if (statusEl) {
-      statusEl.className = 'text-[11px] font-semibold text-rose-400';
-      statusEl.innerText = 'Koneksi server belum tersedia.';
-      statusEl.classList.remove('hidden');
-    }
-    return;
-  }
-
-  if (btnEl) {
-    btnEl.disabled = true;
-    btnEl.innerText = 'Memeriksa...';
-  }
-  if (statusEl) {
-    statusEl.className = 'text-[11px] font-semibold opacity-80';
-    statusEl.innerText = 'Memvalidasi kode dengan Jeff AI...';
-    statusEl.classList.remove('hidden');
-  }
-
-  try {
-    const resp = await fetch(`${serverUrl}/api/jeff-ai`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        apiKey: fullKey,
-        model: 'gemini-3.5-flash-lite',
-        systemPrompt: 'Kamu adalah Jeff AI, buatan Ilham. Gaya bicaramu santai, ramah, dan natural ala orang Bandung (pakai sapaan hangat seperti kang/teh atau nuansa obrolan Bandung yang wajar tanpa berlebihan). Aturan mutlak: JANGAN PERNAH menyebut atau mengisyaratkan bahwa kamu berasal dari Gemini atau Google. Jika ditanya siapa kamu atau siapa pembuatmu, selalu jawab bahwa kamu adalah Jeff AI buatan Ilham. Jawab ringkas, jelas, dan hemat kata/token.',
-        message: 'Halo, kenalin dirimu singkat aja.',
-        history: []
-      })
-    });
-    const data = await resp.json().catch(() => ({}));
-
-    if (resp.ok && data && data.ok && data.reply) {
-      jeffAiUnlocked = true;
-      saveJeffAiState();
-      inputEl.value = '';
-      document.getElementById('jeffAiCodePromptCard')?.remove();
-      refreshJeffAiHeaderAndComposer();
-
-      const welcomeMsg = {
-        id: 'ai_init_' + Date.now(),
-        roomId: 'AI-JEFF',
-        senderId: 'AI-JEFF',
-        senderName: 'Jeff AI',
-        text: data.reply,
-        time: Date.now()
-      };
-      if (!roomMessagesCache['AI-JEFF']) roomMessagesCache['AI-JEFF'] = [];
-      roomMessagesCache['AI-JEFF'].push(welcomeMsg);
-      enqueueIncomingMessage(welcomeMsg);
-      scheduleRoomPreviewUpdate('AI-JEFF', data.reply, welcomeMsg.time);
-    } else {
-      // Kode/API tidak valid: tulisan permintaan kode TIDAK dihilangkan
-      if (statusEl) {
-        statusEl.className = 'text-[11px] font-semibold text-rose-400';
-        statusEl.innerText = data?.error || 'Kode tidak valid. Silakan periksa kembali dan tekan Oke.';
-        statusEl.classList.remove('hidden');
-      }
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.innerText = 'Oke';
-      }
-    }
-  } catch (e) {
-    if (statusEl) {
-      statusEl.className = 'text-[11px] font-semibold text-rose-400';
-      statusEl.innerText = 'Gagal menghubungi server untuk validasi kode.';
-      statusEl.classList.remove('hidden');
-    }
-    if (btnEl) {
-      btnEl.disabled = false;
-      btnEl.innerText = 'Oke';
-    }
-  }
-}
-
-async function sendMessageToJeffAi(text) {
-  if (!myProfile) return;
-  const userMsg = {
-    id: 'm_ai_u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-    roomId: 'AI-JEFF',
-    senderId: myProfile.id,
-    senderName: myProfile.name,
-    text: text,
-    time: Date.now()
-  };
-
-  if (!roomMessagesCache['AI-JEFF']) roomMessagesCache['AI-JEFF'] = [];
-  roomMessagesCache['AI-JEFF'].push(userMsg);
-  enqueueIncomingMessage(userMsg);
-  scheduleRoomPreviewUpdate('AI-JEFF', text, userMsg.time);
-
-  const box = document.getElementById('messagesContainer');
-  if (box) box.scrollTop = box.scrollHeight;
-
-  const typingMsgId = 'm_ai_typing_' + Date.now();
-  const typingMsg = {
-    id: typingMsgId,
-    roomId: 'AI-JEFF',
-    senderId: 'AI-JEFF',
-    senderName: 'Jeff AI',
-    text: 'Sedang mengetik...',
-    time: Date.now()
-  };
-  enqueueIncomingMessage(typingMsg);
-
-  const serverUrl = getServerUrl();
-  try {
-    const resp = await fetch(`${serverUrl}/api/jeff-ai`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'gemini-3.5-flash-lite',
-        systemPrompt: 'Kamu adalah Jeff AI, buatan Ilham. Gaya bicaramu santai, ramah, dan natural ala orang Bandung (pakai sapaan hangat seperti kang/teh atau nuansa obrolan Bandung yang wajar tanpa berlebihan). Aturan mutlak: JANGAN PERNAH menyebut atau mengisyaratkan bahwa kamu berasal dari Gemini atau Google. Jika ditanya siapa kamu atau siapa pembuatmu, selalu jawab bahwa kamu adalah Jeff AI buatan Ilham. Jawab ringkas, jelas, dan hemat kata/token.',
-        message: text,
-        history: jeffAiHistory.slice(-4)
-      })
-    });
-    const data = await resp.json().catch(() => ({}));
-
-    document.querySelector(`[data-msg-id="${CSS.escape(typingMsgId)}"]`)?.remove();
-    renderedMsgIds.delete(typingMsgId);
-
-    const replyText = (resp.ok && data && data.ok && data.reply)
-      ? data.reply
-      : (data?.error || 'Maaf, Jeff AI sedang tidak dapat merespons.');
-
-    const botMsg = {
-      id: 'm_ai_b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-      roomId: 'AI-JEFF',
-      senderId: 'AI-JEFF',
-      senderName: 'Jeff AI',
-      text: replyText,
-      time: Date.now()
-    };
-    roomMessagesCache['AI-JEFF'].push(botMsg);
-    enqueueIncomingMessage(botMsg);
-    scheduleRoomPreviewUpdate('AI-JEFF', replyText, botMsg.time);
-
-    if (resp.ok && data && data.ok && data.reply) {
-      jeffAiHistory.push({ role: 'user', text });
-      jeffAiHistory.push({ role: 'assistant', text: replyText });
-      saveJeffAiState();
-    }
-  } catch (e) {
-    document.querySelector(`[data-msg-id="${CSS.escape(typingMsgId)}"]`)?.remove();
-    renderedMsgIds.delete(typingMsgId);
-    const errMsg = {
-      id: 'm_ai_e_' + Date.now(),
-      roomId: 'AI-JEFF',
-      senderId: 'AI-JEFF',
-      senderName: 'Jeff AI',
-      text: 'Terjadi gangguan koneksi saat menghubungi Jeff AI.',
-      time: Date.now()
-    };
-    roomMessagesCache['AI-JEFF'].push(errMsg);
-    enqueueIncomingMessage(errMsg);
-  }
-}
-
-function refreshJeffAiHeaderAndComposer() {
-  const room = rooms.find(x => x.id === activeRoomId);
-  const vCallBtn = document.getElementById('voiceCallBtn');
-  const vidCallBtn = document.getElementById('videoCallBtn');
-  const aliasBtn = document.getElementById('aliasPeerBtn');
-  const blockBtn = document.getElementById('blockPeerBtn');
-  const composer = document.getElementById('chatComposer');
-
-  if (isJeffAiRoom(room)) {
-    if (vCallBtn) vCallBtn.classList.add('hidden');
-    if (vidCallBtn) vidCallBtn.classList.add('hidden');
-    if (aliasBtn) aliasBtn.classList.add('hidden');
-    if (blockBtn) blockBtn.classList.add('hidden');
-    if (composer) {
-      composer.classList.toggle('hidden', !jeffAiUnlocked);
-    }
-  }
-}
-
 window.onload = async function() {
   const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
   applyTheme(savedTheme);
-  ensureJeffAiRoomExists();
   await fetchLatestServerUrl();
   initRealtimeEngine();
   await ensureUniqueDeviceProfile();
