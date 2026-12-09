@@ -275,6 +275,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
       </div>
 
       <div class="flex items-center gap-1.5">
+        <button type="button" id="voiceCallBtn" onclick="startCall('audio')" title="Panggilan Suara" style="background: var(--bg-elevated);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center text-sm hover:scale-105 transition">📞</button>
+        <button type="button" id="videoCallBtn" onclick="startCall('video')" title="Panggilan Video" style="background: var(--bg-elevated);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center text-sm hover:scale-105 transition">📹</button>
         <button type="button" id="aliasPeerBtn" onclick="openAliasForActivePeer()" style="background: var(--bg-elevated);" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:opacity-85 transition">🏷️ Sebutan</button>
         <button type="button" id="blockPeerBtn" onclick="toggleBlockActivePeer()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold transition">Blokir</button>
         <button type="button" onclick="shareInviteLink()" style="background: var(--accent-soft); color: var(--accent);" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:opacity-85 transition">🔗 Undang</button>
@@ -307,24 +309,50 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     <footer id="chatComposer" style="background: var(--bg-header); border-color: var(--border-subtle);" class="px-3 sm:px-4 py-2.5 border-t flex items-end gap-2 shrink-0">
       <input type="file" id="imgFileInput" accept="image/*" class="hidden" onchange="onSelectImage(event)">
       <button type="button" onclick="document.getElementById('imgFileInput').click()" title="Kirim Foto" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">📎</button>
-      <button type="button" id="vnRecordBtn" onclick="toggleVoiceRecording()" title="Rekam Voice Note" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">🎤</button>
       <div id="normalTextInputWrap" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 border rounded-2xl px-3.5 py-2 flex items-center">
         <textarea id="msgInput" rows="1" placeholder="Tulis pesan..." style="color: var(--text-main);" class="w-full bg-transparent text-sm placeholder:opacity-50 focus:outline-none resize-none max-h-28 leading-snug"></textarea>
-      </div>
-      <div id="vnRecordingWrap" style="background: var(--bg-elevated); border-color: rgba(244, 63, 94, 0.45);" class="hidden flex-1 border rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-xs font-bold text-rose-400">
-          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-          <span id="vnTimerText">00:00</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" onclick="cancelVoiceRecording()" style="background: var(--bg-hover);" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold">Batal</button>
-          <button type="button" onclick="finishAndSendVoiceNote()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3 py-1 rounded-xl text-[11px] font-bold">Kirim VN</button>
-        </div>
       </div>
       <button type="button" id="sendTextBtn" onclick="sendMessage()" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 16px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 hover:scale-105 active:scale-95 transition">➤</button>
     </footer>
   </div>
 </main>
+
+
+<!-- Voice / Video Call Modal -->
+<div id="callModal" class="hidden fixed inset-0 z-[90] bg-[#0b1412]/95 backdrop-blur-md flex flex-col justify-between p-5 text-white">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/10">
+      <span id="callModeBadge">📞 Panggilan Suara</span>
+      <span>•</span>
+      <span id="callStatusLabel">Menghubungkan...</span>
+    </div>
+    <span id="callTimerLabel" class="font-mono text-xs px-3 py-1.5 rounded-full bg-white/10">00:00</span>
+  </div>
+
+  <div id="callMediaStage" class="relative flex-1 my-4 rounded-3xl overflow-hidden bg-black/40 border border-white/10 flex flex-col items-center justify-center">
+    <video id="remoteVideoEl" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+    <audio id="remoteAudioEl" autoplay playsinline class="hidden"></audio>
+
+    <div id="callAvatarFallback" class="flex flex-col items-center justify-center text-center p-6">
+      <div id="callPeerAvatar" style="background: var(--accent); color: var(--accent-contrast);" class="w-24 h-24 rounded-3xl flex items-center justify-center text-4xl font-extrabold shadow-2xl mb-4">U</div>
+      <div id="callPeerName" class="text-xl font-extrabold tracking-tight">Pengguna</div>
+      <div id="callPeerId" class="text-xs font-mono opacity-70 mt-1">JFR-...</div>
+    </div>
+
+    <video id="localVideoEl" autoplay playsinline muted class="hidden w-28 h-40 sm:w-36 sm:h-48 object-cover rounded-2xl border-2 border-white/25 shadow-2xl absolute bottom-4 right-4 bg-black"></video>
+  </div>
+
+  <div id="incomingCallControls" class="hidden flex items-center justify-center gap-6 pb-3">
+    <button type="button" onclick="rejectIncomingCall()" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 font-bold text-sm shadow-lg transition">✕ Tolak</button>
+    <button type="button" onclick="acceptIncomingCall()" class="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#06120f] font-extrabold text-sm shadow-lg transition">✓ Terima</button>
+  </div>
+
+  <div id="activeCallControls" class="flex items-center justify-center gap-3 sm:gap-4 pb-3">
+    <button type="button" id="toggleMuteBtn" onclick="toggleCallMute()" class="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">🎤 Mikrofon</button>
+    <button type="button" id="toggleCamBtn" onclick="toggleCallCamera()" class="hidden px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">📷 Kamera</button>
+    <button type="button" onclick="endCall(true)" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold shadow-lg transition">☎️ Tutup</button>
+  </div>
+</div>
 
 <!-- New Chat / Group Modal -->
 <div id="newChatModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1092,6 +1120,8 @@ function initRealtimeEngine() {
       reconnectionDelay: 1200
     });
 
+    bindCallSocketEvents();
+
     socket.on('connect', () => {
       dot.style.background = 'var(--accent)';
       label.innerText = 'Online';
@@ -1172,7 +1202,7 @@ function initRealtimeEngine() {
           type: 'private',
           peerId: senderCleanId,
           name: savedAlias || msg.senderName || senderCleanId,
-          lastMsg: msg.audio ? '🎤 Voice Note' : (msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai')),
+          lastMsg: (msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai')),
           lastTime: msg.time || Date.now()
         });
         saveRooms();
@@ -1187,7 +1217,7 @@ function initRealtimeEngine() {
         roomMessagesCache[msg.roomId].push(msg);
       }
 
-      scheduleRoomPreviewUpdate(msg.roomId, msg.audio ? '🎤 Voice Note' : (msg.image ? '📷 Foto' : msg.text), msg.time);
+      scheduleRoomPreviewUpdate(msg.roomId, (msg.image ? '📷 Foto' : msg.text), msg.time);
 
       if (activeRoomId === msg.roomId) {
         enqueueIncomingMessage(msg);
@@ -1329,6 +1359,14 @@ function openRoom(roomId) {
     ? `Grup • ${r.id}`
     : `Privat • ${r.id}`;
 
+  const vCallBtn = document.getElementById('voiceCallBtn');
+  const vidCallBtn = document.getElementById('videoCallBtn');
+  if (vCallBtn && vidCallBtn) {
+    const canCall = r.type === 'private';
+    vCallBtn.classList.toggle('hidden', !canCall);
+    vidCallBtn.classList.toggle('hidden', !canCall);
+  }
+
   renderedMsgIds.clear();
   incomingQueue = [];
 
@@ -1393,20 +1431,7 @@ function buildMessageElement(msg, animate = false) {
     html += `<img src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5">`;
   }
 
-  if (msg.audio) {
-    const durLabel = msg.audioDuration ? ` (${esc(msg.audioDuration)})` : '';
-    const playableSrc = getPlayableAudioUrl(msg.audio, msg.audioMime);
-    const dlHref = playableSrc || msg.audio;
-    const dlExt = getAudioExtension(msg.audio, msg.audioMime);
-    html += `<div class="mb-1.5 min-w-[205px] max-w-[270px] space-y-1">
-      <audio controls preload="auto" playsinline src="${esc(playableSrc || msg.audio)}" onerror="handleAudioPlayError(this, '${esc(msg.id)}')" class="w-full h-9 rounded-xl"></audio>
-      <div class="flex items-center justify-between gap-2 text-[10px] opacity-80">
-        <span>🎤 Voice Note${durLabel}</span>
-        <a href="${esc(dlHref)}" download="voice-note-${esc(msg.id)}.${dlExt}" style="color: var(--accent);" class="font-bold underline">Simpan</a>
-      </div>
-      <div id="vnErr_${esc(msg.id)}" class="hidden text-[10px] text-rose-500">Audio tidak bisa diputar di perangkat ini.</div>
-    </div>`;
-  }
+
 
   html += `<div class="flex flex-wrap items-end justify-end gap-2">
     <span class="whitespace-pre-wrap break-words text-left flex-1 min-w-[60px]">${esc(msg.text || '')}</span>
@@ -1512,7 +1537,7 @@ function renderMessages(scrollToBottom = true) {
 }
 
 function setReply(msg) {
-  replyTarget = { id: msg.id, senderName: msg.senderName, text: msg.audio ? '🎤 Voice Note' : (msg.image ? '📷 Foto' : msg.text) };
+  replyTarget = { id: msg.id, senderName: msg.senderName, text: (msg.image ? '📷 Foto' : msg.text) };
   document.getElementById('replySenderName').innerText = replyTarget.senderName;
   document.getElementById('replyPreviewText').innerText = replyTarget.text;
   document.getElementById('replyBar').classList.remove('hidden');
@@ -1554,235 +1579,350 @@ function clearImageAttachment() {
 }
 
 
-let mediaRecorderRef = null;
-let vnChunks = [];
-let vnStartTime = 0;
-let vnTimerInterval = null;
-let vnLastDurationSec = 0;
 
+let peerConn = null;
+let localCallStream = null;
+let callState = {
+  active: false,
+  mode: 'audio',
+  peerId: null,
+  peerName: null,
+  roomId: null,
+  pendingOffer: null,
+  muted: false,
+  cameraOff: false,
+  seconds: 0,
+  timerId: null
+};
 
-const audioBlobUrlCache = {};
+const rtcConfig = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ]
+};
 
-function getAudioExtension(dataOrMime, explicitMime = '') {
-  const raw = String(explicitMime || dataOrMime || '').toLowerCase();
-  if (raw.includes('mp4') || raw.includes('m4a') || raw.includes('aac')) return 'm4a';
-  if (raw.includes('ogg') || raw.includes('opus')) return 'ogg';
-  if (raw.includes('wav')) return 'wav';
-  if (raw.includes('mpeg') || raw.includes('mp3')) return 'mp3';
-  return 'webm';
-}
-
-function getPlayableAudioUrl(dataUrl, explicitMime = '') {
-  if (!dataUrl) return '';
-  if (!dataUrl.startsWith('data:')) return dataUrl;
-  const cacheKey = dataUrl.slice(0, 64) + '_' + dataUrl.length;
-  if (audioBlobUrlCache[cacheKey]) return audioBlobUrlCache[cacheKey];
-
-  try {
-    const parts = dataUrl.split(',');
-    if (parts.length < 2) return dataUrl;
-    const header = parts[0];
-    const mimeMatch = header.match(/data:([^;]+)/i);
-    const mime = explicitMime || (mimeMatch ? mimeMatch[1] : 'audio/webm');
-    const binary = atob(parts[1]);
-    const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    const blob = new Blob([bytes], { type: mime });
-    const url = URL.createObjectURL(blob);
-    audioBlobUrlCache[cacheKey] = url;
-    return url;
-  } catch (e) {
-    return dataUrl;
-  }
-}
-
-function handleAudioPlayError(audioEl, msgId) {
-  try {
-    const errEl = document.getElementById('vnErr_' + msgId);
-    if (errEl) errEl.classList.remove('hidden');
-  } catch (e) {}
-}
-
-function formatDuration(sec) {
+function formatCallDuration(sec) {
   const s = Math.max(0, Math.floor(sec));
   const m = Math.floor(s / 60).toString().padStart(2, '0');
   const rem = (s % 60).toString().padStart(2, '0');
   return `${m}:${rem}`;
 }
 
-function setVnUiRecording(active) {
-  const textWrap = document.getElementById('normalTextInputWrap');
-  const vnWrap = document.getElementById('vnRecordingWrap');
-  const sendBtn = document.getElementById('sendTextBtn');
-  const recBtn = document.getElementById('vnRecordBtn');
-
-  if (active) {
-    if (textWrap) textWrap.classList.add('hidden');
-    if (sendBtn) sendBtn.classList.add('hidden');
-    if (vnWrap) vnWrap.classList.remove('hidden');
-    if (recBtn) {
-      recBtn.style.background = 'rgba(244, 63, 94, 0.22)';
-      recBtn.style.color = '#fb7185';
-    }
-  } else {
-    if (vnWrap) vnWrap.classList.add('hidden');
-    if (textWrap) textWrap.classList.remove('hidden');
-    if (sendBtn) sendBtn.classList.remove('hidden');
-    if (recBtn) {
-      recBtn.style.background = 'var(--bg-elevated)';
-      recBtn.style.color = 'inherit';
-    }
-  }
+function startCallTimer() {
+  clearInterval(callState.timerId);
+  callState.seconds = 0;
+  document.getElementById('callTimerLabel').innerText = '00:00';
+  callState.timerId = setInterval(() => {
+    callState.seconds += 1;
+    const el = document.getElementById('callTimerLabel');
+    if (el) el.innerText = formatCallDuration(callState.seconds);
+  }, 1000);
 }
 
-async function toggleVoiceRecording() {
+function setupCallModalUI({ mode, peerId, peerName, statusText, incoming = false }) {
+  callState.mode = mode === 'video' ? 'video' : 'audio';
+  callState.peerId = peerId;
+  callState.peerName = peerName || peerId;
+  callState.muted = false;
+  callState.cameraOff = false;
+
+  const modal = document.getElementById('callModal');
+  const badge = document.getElementById('callModeBadge');
+  const statusEl = document.getElementById('callStatusLabel');
+  const nameEl = document.getElementById('callPeerName');
+  const idEl = document.getElementById('callPeerId');
+  const avEl = document.getElementById('callPeerAvatar');
+  const incControls = document.getElementById('incomingCallControls');
+  const actControls = document.getElementById('activeCallControls');
+  const camBtn = document.getElementById('toggleCamBtn');
+  const muteBtn = document.getElementById('toggleMuteBtn');
+  const localVid = document.getElementById('localVideoEl');
+  const remoteVid = document.getElementById('remoteVideoEl');
+  const fallbackBox = document.getElementById('callAvatarFallback');
+
+  badge.innerText = callState.mode === 'video' ? '📹 Panggilan Video' : '📞 Panggilan Suara';
+  statusEl.innerText = statusText || (incoming ? 'Panggilan masuk...' : 'Memanggil...');
+  nameEl.innerText = getContactAlias(peerId) || callState.peerName;
+  idEl.innerText = peerId;
+  avEl.innerText = (getContactAlias(peerId) || callState.peerName || 'U').charAt(0).toUpperCase();
+
+  if (muteBtn) muteBtn.innerText = '🎤 Mikrofon';
+  if (camBtn) {
+    camBtn.classList.toggle('hidden', callState.mode !== 'video');
+    camBtn.innerText = '📷 Kamera';
+  }
+
+  localVid.classList.toggle('hidden', callState.mode !== 'video');
+  remoteVid.classList.toggle('hidden', callState.mode !== 'video');
+  fallbackBox.classList.toggle('hidden', callState.mode === 'video');
+
+  if (incControls) incControls.classList.toggle('hidden', !incoming);
+  if (actControls) actControls.classList.toggle('hidden', incoming);
+
+  modal.classList.remove('hidden');
+}
+
+function createPeerConnection(targetPeerId) {
+  const pc = new RTCPeerConnection(rtcConfig);
+  pc.onicecandidate = (ev) => {
+    if (ev.candidate && socket && socket.connected && myProfile) {
+      socket.emit('call_ice', {
+        to: targetPeerId,
+        from: myProfile.id,
+        roomId: activeRoomId,
+        candidate: ev.candidate
+      });
+    }
+  };
+
+  pc.ontrack = (ev) => {
+    const stream = ev.streams && ev.streams[0];
+    if (!stream) return;
+    if (callState.mode === 'video') {
+      const rVid = document.getElementById('remoteVideoEl');
+      if (rVid) {
+        rVid.srcObject = stream;
+        rVid.classList.remove('hidden');
+        document.getElementById('callAvatarFallback')?.classList.add('hidden');
+      }
+    } else {
+      const rAud = document.getElementById('remoteAudioEl');
+      if (rAud) rAud.srcObject = stream;
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') {
+      document.getElementById('callStatusLabel').innerText = 'Terhubung';
+      startCallTimer();
+    } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      endCall(false);
+    }
+  };
+
+  return pc;
+}
+
+async function acquireCallMedia(mode) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('Perangkat tidak mendukung akses kamera/mikrofon.');
+  }
+  const constraints = mode === 'video'
+    ? { audio: true, video: { facingMode: 'user' } }
+    : { audio: true, video: false };
+  const stream = await navigator.mediaDevices.getUserMedia(constraints);
+  localCallStream = stream;
+  if (mode === 'video') {
+    const lVid = document.getElementById('localVideoEl');
+    if (lVid) {
+      lVid.srcObject = stream;
+      lVid.classList.remove('hidden');
+    }
+  }
+  return stream;
+}
+
+async function startCall(mode) {
   if (!activeRoomId || !myProfile) return;
   const room = rooms.find(x => x.id === activeRoomId);
   const peerId = getPeerIdFromRoom(room);
-  if (peerId && isUserBlocked(peerId)) return;
-
-  if (mediaRecorderRef && mediaRecorderRef.state === 'recording') {
-    finishAndSendVoiceNote();
+  if (!peerId) {
+    alert('Panggilan hanya tersedia untuk obrolan privat.');
     return;
   }
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-    alert('Perangkat atau WebView ini belum mendukung perekaman suara.');
+  if (isUserBlocked(peerId)) {
+    alert('Kontak ini sedang diblokir.');
+    return;
+  }
+  if (!socket || !socket.connected) {
+    alert('Koneksi server belum terhubung.');
+    return;
+  }
+  if (callState.active) {
+    alert('Sedang dalam panggilan.');
     return;
   }
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-    let chosenMime = '';
-    for (const m of mimeCandidates) {
-      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
-        chosenMime = m;
-        break;
-      }
-    }
+    callState.active = true;
+    callState.roomId = activeRoomId;
+    setupCallModalUI({
+      mode,
+      peerId,
+      peerName: room.name,
+      statusText: 'Memanggil...',
+      incoming: false
+    });
 
-    vnChunks = [];
-    mediaRecorderRef = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+    const stream = await acquireCallMedia(mode);
+    peerConn = createPeerConnection(peerId);
+    stream.getTracks().forEach(track => peerConn.addTrack(track, stream));
 
-    mediaRecorderRef.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) vnChunks.push(ev.data);
-    };
+    const offer = await peerConn.createOffer();
+    await peerConn.setLocalDescription(offer);
 
-    mediaRecorderRef.onstop = () => {
-      try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-    };
-
-    mediaRecorderRef.start(250);
-    vnStartTime = Date.now();
-    vnLastDurationSec = 0;
-    document.getElementById('vnTimerText').innerText = '00:00';
-    setVnUiRecording(true);
-
-    clearInterval(vnTimerInterval);
-    vnTimerInterval = setInterval(() => {
-      vnLastDurationSec = Math.floor((Date.now() - vnStartTime) / 1000);
-      const timerEl = document.getElementById('vnTimerText');
-      if (timerEl) timerEl.innerText = formatDuration(vnLastDurationSec);
-      if (vnLastDurationSec >= 120) {
-        finishAndSendVoiceNote();
-      }
-    }, 300);
+    socket.emit('call_offer', {
+      to: peerId,
+      from: myProfile.id,
+      fromName: myProfile.name,
+      roomId: activeRoomId,
+      mode,
+      offer
+    });
   } catch (err) {
-    alert('Izin mikrofon ditolak atau tidak tersedia.');
+    alert(err?.message || 'Gagal memulai panggilan. Pastikan izin mikrofon/kamera aktif.');
+    endCall(false);
   }
 }
 
-function stopVnRecorderOnly() {
-  clearInterval(vnTimerInterval);
-  vnTimerInterval = null;
-  setVnUiRecording(false);
+async function acceptIncomingCall() {
+  if (!callState.pendingOffer || !callState.peerId || !socket || !socket.connected) return;
+  try {
+    document.getElementById('incomingCallControls')?.classList.add('hidden');
+    document.getElementById('activeCallControls')?.classList.remove('hidden');
+    document.getElementById('callStatusLabel').innerText = 'Menghubungkan...';
+
+    const stream = await acquireCallMedia(callState.mode);
+    peerConn = createPeerConnection(callState.peerId);
+    stream.getTracks().forEach(track => peerConn.addTrack(track, stream));
+
+    await peerConn.setRemoteDescription(new RTCSessionDescription(callState.pendingOffer));
+    const answer = await peerConn.createAnswer();
+    await peerConn.setLocalDescription(answer);
+
+    socket.emit('call_answer', {
+      to: callState.peerId,
+      from: myProfile.id,
+      roomId: callState.roomId,
+      answer
+    });
+    callState.pendingOffer = null;
+  } catch (err) {
+    alert(err?.message || 'Gagal menjawab panggilan.');
+    endCall(true);
+  }
 }
 
-function cancelVoiceRecording() {
-  stopVnRecorderOnly();
-  if (mediaRecorderRef) {
-    const rec = mediaRecorderRef;
-    mediaRecorderRef = null;
-    rec.onstop = () => {
-      try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-    };
-    try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
+function rejectIncomingCall() {
+  if (callState.peerId && socket && socket.connected && myProfile) {
+    socket.emit('call_end', {
+      to: callState.peerId,
+      from: myProfile.id,
+      roomId: callState.roomId,
+      reason: 'rejected'
+    });
   }
-  vnChunks = [];
+  endCall(false);
 }
 
-function finishAndSendVoiceNote() {
-  if (!mediaRecorderRef || !activeRoomId || !myProfile) {
-    stopVnRecorderOnly();
-    return;
+function toggleCallMute() {
+  if (!localCallStream) return;
+  callState.muted = !callState.muted;
+  localCallStream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; });
+  const btn = document.getElementById('toggleMuteBtn');
+  if (btn) btn.innerText = callState.muted ? '🔇 Dibisukan' : '🎤 Mikrofon';
+}
+
+function toggleCallCamera() {
+  if (!localCallStream || callState.mode !== 'video') return;
+  callState.cameraOff = !callState.cameraOff;
+  localCallStream.getVideoTracks().forEach(t => { t.enabled = !callState.cameraOff; });
+  const btn = document.getElementById('toggleCamBtn');
+  if (btn) btn.innerText = callState.cameraOff ? '🚫 Kamera Mati' : '📷 Kamera';
+}
+
+function endCall(notifyPeer = true) {
+  if (notifyPeer && callState.peerId && socket && socket.connected && myProfile) {
+    try {
+      socket.emit('call_end', {
+        to: callState.peerId,
+        from: myProfile.id,
+        roomId: callState.roomId
+      });
+    } catch (e) {}
   }
 
-  const room = rooms.find(x => x.id === activeRoomId);
-  const targetRoomId = activeRoomId;
-  const targetPeerId = room && room.type === 'private' ? getPeerIdFromRoom(room) : null;
-  const targetReply = replyTarget || null;
-  const durationLabel = formatDuration(Math.max(1, vnLastDurationSec));
-  const rec = mediaRecorderRef;
-  mediaRecorderRef = null;
+  clearInterval(callState.timerId);
+  callState.timerId = null;
 
-  stopVnRecorderOnly();
+  if (peerConn) {
+    try { peerConn.close(); } catch (e) {}
+    peerConn = null;
+  }
+  if (localCallStream) {
+    try { localCallStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    localCallStream = null;
+  }
 
-  rec.onstop = () => {
-    try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-    const blobType = rec.mimeType || 'audio/webm';
-    const blob = new Blob(vnChunks, { type: blobType });
-    vnChunks = [];
-    if (!blob.size) return;
+  const rVid = document.getElementById('remoteVideoEl');
+  const lVid = document.getElementById('localVideoEl');
+  const rAud = document.getElementById('remoteAudioEl');
+  if (rVid) rVid.srcObject = null;
+  if (lVid) lVid.srcObject = null;
+  if (rAud) rAud.srcObject = null;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const audioDataUrl = reader.result;
-      if (!audioDataUrl) return;
-
-      const msgObj = {
-        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        roomId: targetRoomId,
-        peerId: targetPeerId,
-        senderId: myProfile.id,
-        senderName: myProfile.name,
-        text: '',
-        image: null,
-        audio: audioDataUrl,
-        audioMime: blobType,
-        audioDuration: durationLabel,
-        replyTo: targetReply,
-        time: Date.now()
-      };
-
-      cancelReply();
-
-      if (!roomMessagesCache[targetRoomId]) roomMessagesCache[targetRoomId] = [];
-      roomMessagesCache[targetRoomId].push(msgObj);
-      scheduleRoomPreviewUpdate(targetRoomId, '🎤 Voice Note', msgObj.time);
-      if (activeRoomId === targetRoomId) {
-        enqueueIncomingMessage(msgObj);
-        const box = document.getElementById('messagesContainer');
-        if (box) box.scrollTop = box.scrollHeight;
-      }
-
-      if (socket && socket.connected) {
-        socket.emit('send_message', msgObj);
-      }
-    };
-    reader.readAsDataURL(blob);
+  callState = {
+    active: false,
+    mode: 'audio',
+    peerId: null,
+    peerName: null,
+    roomId: null,
+    pendingOffer: null,
+    muted: false,
+    cameraOff: false,
+    seconds: 0,
+    timerId: null
   };
 
-  try {
-    if (rec.state === 'recording' && typeof rec.requestData === 'function') {
-      rec.requestData();
-    }
-    if (rec.state !== 'inactive') rec.stop();
-  } catch (e) {}
+  document.getElementById('callModal')?.classList.add('hidden');
 }
+
+function bindCallSocketEvents() {
+  if (!socket) return;
+
+  socket.on('call_offer', ({ from, fromName, roomId, mode, offer }) => {
+    if (!myProfile || !from || from === myProfile.id) return;
+    if (isUserBlocked(from)) return;
+    if (callState.active) {
+      socket.emit('call_end', { to: from, from: myProfile.id, roomId, reason: 'busy' });
+      return;
+    }
+    callState.active = true;
+    callState.roomId = roomId;
+    callState.pendingOffer = offer;
+    setupCallModalUI({
+      mode: mode || 'audio',
+      peerId: from,
+      peerName: fromName || from,
+      statusText: 'Panggilan masuk...',
+      incoming: true
+    });
+  });
+
+  socket.on('call_answer', async ({ from, answer }) => {
+    if (!peerConn || !answer || from !== callState.peerId) return;
+    try {
+      await peerConn.setRemoteDescription(new RTCSessionDescription(answer));
+      document.getElementById('callStatusLabel').innerText = 'Terhubung';
+      startCallTimer();
+    } catch (e) {}
+  });
+
+  socket.on('call_ice', async ({ from, candidate }) => {
+    if (!peerConn || !candidate || from !== callState.peerId) return;
+    try {
+      await peerConn.addIceCandidate(new RTCIceCandidate(candidate));
+    } catch (e) {}
+  });
+
+  socket.on('call_end', ({ from }) => {
+    if (!from || from === callState.peerId) {
+      endCall(false);
+    }
+  });
+}
+
 
 function sendMessage() {
   if (!activeRoomId || !myProfile) return;
