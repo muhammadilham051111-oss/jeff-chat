@@ -354,6 +354,26 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   </div>
 </div>
 
+
+<!-- Delete Message Action Modal -->
+<div id="deleteMsgModal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-xs rounded-3xl p-5 space-y-3 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-sm">Hapus Pesan</h3>
+      <button type="button" onclick="closeDeleteMsgModal()" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+    <p id="deleteMsgPreviewText" style="color: var(--text-muted);" class="text-xs line-clamp-2 bg-black/10 p-2.5 rounded-xl"></p>
+    <div class="space-y-2 pt-1">
+      <button type="button" onclick="confirmDeleteForMe()" style="background: var(--bg-elevated);" class="w-full py-2.5 px-3 rounded-2xl text-xs font-bold hover:opacity-90 transition text-center">
+        🗑️ Hapus untuk Saya
+      </button>
+      <button type="button" id="deleteForEveryoneBtn" onclick="confirmDeleteForEveryone()" class="hidden w-full py-2.5 px-3 rounded-2xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition text-center">
+        💥 Hapus untuk Semua (Termux &amp; Chat)
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- New Chat / Group Modal -->
 <div id="newChatModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
   <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
@@ -598,6 +618,94 @@ if (rooms.length === 0) {
 
 let blockedUsers = [];
 try { blockedUsers = JSON.parse(localStorage.getItem('jefrichat_blocked') || '[]'); } catch (e) { blockedUsers = []; }
+
+let deletedForMeIds = [];
+try { deletedForMeIds = JSON.parse(localStorage.getItem('jefrichat_deleted_for_me') || '[]'); } catch (e) { deletedForMeIds = []; }
+const deletedForMeSet = new Set(deletedForMeIds);
+
+let selectedMsgForDelete = null;
+
+function saveDeletedForMe() {
+  try {
+    localStorage.setItem('jefrichat_deleted_for_me', JSON.stringify(Array.from(deletedForMeSet).slice(-1500)));
+  } catch (e) {}
+}
+
+function isMessageHiddenForMe(msg) {
+  if (!msg || !msg.id) return true;
+  if (deletedForMeSet.has(msg.id)) return true;
+  if (msg.deletedForEveryone) return true;
+  return false;
+}
+
+function openDeleteMsgModal(msg) {
+  if (!msg || !msg.id || !activeRoomId) return;
+  selectedMsgForDelete = { msg, roomId: activeRoomId };
+  const previewEl = document.getElementById('deleteMsgPreviewText');
+  const forEveryoneBtn = document.getElementById('deleteForEveryoneBtn');
+  if (previewEl) {
+    previewEl.innerText = msg.image ? '📷 Foto' : (msg.text || 'Pesan');
+  }
+  const isMine = myProfile && msg.senderId === myProfile.id;
+  if (forEveryoneBtn) {
+    forEveryoneBtn.classList.toggle('hidden', !isMine);
+  }
+  document.getElementById('deleteMsgModal')?.classList.remove('hidden');
+}
+
+function closeDeleteMsgModal() {
+  selectedMsgForDelete = null;
+  document.getElementById('deleteMsgModal')?.classList.add('hidden');
+}
+
+function removeMessageFromUiAndCache(roomId, msgId) {
+  if (roomMessagesCache[roomId]) {
+    roomMessagesCache[roomId] = roomMessagesCache[roomId].filter(m => m.id !== msgId);
+  }
+  renderedMsgIds.delete(msgId);
+  if (activeRoomId === roomId) {
+    const el = document.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`);
+    if (el) el.remove();
+  }
+  const r = rooms.find(x => x.id === roomId);
+  if (r) {
+    const remaining = (roomMessagesCache[roomId] || []).filter(m => !isMessageHiddenForMe(m));
+    if (remaining.length > 0) {
+      const last = remaining[remaining.length - 1];
+      scheduleRoomPreviewUpdate(roomId, last.image ? '📷 Foto' : (last.text || ''), last.time);
+    } else {
+      scheduleRoomPreviewUpdate(roomId, 'Belum ada pesan', r.lastTime || Date.now());
+    }
+  }
+}
+
+function confirmDeleteForMe() {
+  if (!selectedMsgForDelete) return;
+  const { msg, roomId } = selectedMsgForDelete;
+  deletedForMeSet.add(msg.id);
+  saveDeletedForMe();
+  removeMessageFromUiAndCache(roomId, msg.id);
+  closeDeleteMsgModal();
+}
+
+function confirmDeleteForEveryone() {
+  if (!selectedMsgForDelete) return;
+  const { msg, roomId } = selectedMsgForDelete;
+  const room = rooms.find(x => x.id === roomId);
+  const peerId = room && room.type === 'private' ? getPeerIdFromRoom(room) : null;
+
+  removeMessageFromUiAndCache(roomId, msg.id);
+  closeDeleteMsgModal();
+
+  if (socket && socket.connected && myProfile) {
+    socket.emit('delete_message_for_everyone', {
+      msgId: msg.id,
+      roomId: roomId,
+      peerId: peerId,
+      senderId: myProfile.id
+    });
+  }
+}
 
 let activeRoomId = null;
 let filterTab = 'all';
@@ -1149,7 +1257,7 @@ function initRealtimeEngine() {
     socket.on('room_history', ({ roomId, messages, hasMore }) => {
       if (!roomId || !Array.isArray(messages)) return;
       const filtered = messages.filter(
-        (m) => (myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId)
+        (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
       );
       roomMessagesCache[roomId] = filtered;
       roomHasMoreMap[roomId] = Boolean(hasMore);
@@ -1169,7 +1277,7 @@ function initRealtimeEngine() {
       const existing = roomMessagesCache[roomId] || [];
       const existingIds = new Set(existing.map((m) => m.id));
       const olderFiltered = messages.filter(
-        (m) => !existingIds.has(m.id) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
+        (m) => !existingIds.has(m.id) && !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
       );
       roomMessagesCache[roomId] = [...olderFiltered, ...existing];
       roomHasMoreMap[roomId] = Boolean(hasMore);
@@ -1185,7 +1293,7 @@ function initRealtimeEngine() {
     });
 
     socket.on('new_message', (msg) => {
-      if (!msg || !msg.id || !msg.roomId) return;
+      if (!msg || !msg.id || !msg.roomId || isMessageHiddenForMe(msg)) return;
       if (myProfile && msg.senderId !== myProfile.id && isUserBlocked(msg.senderId)) return;
 
       const isIncomingPrivate =
@@ -1223,6 +1331,11 @@ function initRealtimeEngine() {
         enqueueIncomingMessage(msg);
       }
       notifyApkNative(msg);
+    });
+
+    socket.on('message_deleted', ({ msgId, roomId }) => {
+      if (!msgId || !roomId) return;
+      removeMessageFromUiAndCache(roomId, msgId);
     });
   } catch (e) {
     dot.style.background = '#ef4444';
@@ -1443,6 +1556,19 @@ function buildMessageElement(msg, animate = false) {
 
   bubble.innerHTML = html;
   bubble.ondblclick = () => setReply(msg);
+  bubble.oncontextmenu = (ev) => {
+    ev.preventDefault();
+    openDeleteMsgModal(msg);
+  };
+  let pressTimer = null;
+  bubble.addEventListener('touchstart', () => {
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      openDeleteMsgModal(msg);
+    }, 520);
+  }, { passive: true });
+  bubble.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
+  bubble.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
   row.appendChild(bubble);
   return row;
 }
@@ -1494,7 +1620,7 @@ function renderMessages(scrollToBottom = true) {
   if (!room) return;
 
   const allFiltered = getRoomMessages(activeRoomId).filter(
-    m => (myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId)
+    m => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
   );
 
   renderedMsgIds.clear();
@@ -1601,6 +1727,72 @@ const rtcConfig = {
     { urls: 'stun:stun1.l.google.com:19302' }
   ]
 };
+
+
+let ringtoneCtx = null;
+let ringtoneInterval = null;
+
+function startIncomingRingtone() {
+  stopIncomingRingtone();
+  try {
+    if (navigator.vibrate) {
+      navigator.vibrate([500, 300, 500, 300, 700]);
+    }
+  } catch (e) {}
+
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    ringtoneCtx = new AudioCtx();
+    const playToneBurst = () => {
+      if (!ringtoneCtx) return;
+      try {
+        if (ringtoneCtx.state === 'suspended') {
+          ringtoneCtx.resume().catch(() => {});
+        }
+        const now = ringtoneCtx.currentTime;
+        const osc1 = ringtoneCtx.createOscillator();
+        const osc2 = ringtoneCtx.createOscillator();
+        const gain = ringtoneCtx.createGain();
+        osc1.type = 'sine';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(784, now);
+        osc2.frequency.setValueAtTime(1046.5, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ringtoneCtx.destination);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.48);
+        osc2.stop(now + 0.48);
+      } catch (e) {}
+    };
+    playToneBurst();
+    ringtoneInterval = setInterval(() => {
+      playToneBurst();
+      try {
+        if (navigator.vibrate) navigator.vibrate([400, 250, 400]);
+      } catch (e) {}
+    }, 1600);
+  } catch (e) {}
+}
+
+function stopIncomingRingtone() {
+  if (ringtoneInterval) {
+    clearInterval(ringtoneInterval);
+    ringtoneInterval = null;
+  }
+  try {
+    if (navigator.vibrate) navigator.vibrate(0);
+  } catch (e) {}
+  if (ringtoneCtx) {
+    try { ringtoneCtx.close(); } catch (e) {}
+    ringtoneCtx = null;
+  }
+}
 
 function formatCallDuration(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -1777,6 +1969,7 @@ async function startCall(mode) {
 }
 
 async function acceptIncomingCall() {
+  stopIncomingRingtone();
   if (!callState.pendingOffer || !callState.peerId || !socket || !socket.connected) return;
   try {
     document.getElementById('incomingCallControls')?.classList.add('hidden');
@@ -1805,6 +1998,7 @@ async function acceptIncomingCall() {
 }
 
 function rejectIncomingCall() {
+  stopIncomingRingtone();
   if (callState.peerId && socket && socket.connected && myProfile) {
     socket.emit('call_end', {
       to: callState.peerId,
@@ -1833,6 +2027,7 @@ function toggleCallCamera() {
 }
 
 function endCall(notifyPeer = true) {
+  stopIncomingRingtone();
   if (notifyPeer && callState.peerId && socket && socket.connected && myProfile) {
     try {
       socket.emit('call_end', {
@@ -1898,6 +2093,7 @@ function bindCallSocketEvents() {
       statusText: 'Panggilan masuk...',
       incoming: true
     });
+    startIncomingRingtone();
   });
 
   socket.on('call_answer', async ({ from, answer }) => {
