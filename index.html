@@ -296,7 +296,11 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
     <div id="imagePreviewBar" style="background: var(--bg-header); border-color: var(--border-subtle);" class="hidden px-4 py-2 border-t flex items-center justify-between">
       <div class="flex items-center gap-2.5 text-xs">
-        <img id="imgThumbPreview" src="" alt="Preview" class="w-10 h-10 object-cover rounded-xl">
+        <div class="relative w-10 h-10 shrink-0">
+          <img id="imgThumbPreview" src="" alt="Preview" class="w-10 h-10 object-cover rounded-xl">
+          <video id="vidThumbPreview" src="" muted playsinline preload="metadata" class="hidden w-10 h-10 object-cover rounded-xl bg-black"></video>
+          <span id="mediaTypeBadge" style="background: var(--accent); color: var(--accent-contrast);" class="hidden absolute -bottom-1 -right-1 text-[9px] px-1 rounded font-extrabold">VID</span>
+        </div>
         <span id="imgNamePreview" class="truncate max-w-[200px] font-medium">gambar.jpg</span>
       </div>
       <button type="button" onclick="clearImageAttachment()" class="p-1.5 opacity-70 hover:opacity-100">✕</button>
@@ -307,8 +311,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     </div>
 
     <footer id="chatComposer" style="background: var(--bg-header); border-color: var(--border-subtle);" class="px-3 sm:px-4 py-2.5 border-t flex items-end gap-2 shrink-0">
-      <input type="file" id="imgFileInput" accept="image/*" class="hidden" onchange="onSelectImage(event)">
-      <button type="button" onclick="document.getElementById('imgFileInput').click()" title="Kirim Foto" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">📎</button>
+      <input type="file" id="imgFileInput" accept="image/*,video/*" class="hidden" onchange="onSelectImage(event)">
+      <button type="button" onclick="document.getElementById('imgFileInput').click()" title="Kirim Foto / Video" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">📎</button>
       <div id="normalTextInputWrap" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 border rounded-2xl px-3.5 py-2 flex items-center">
         <textarea id="msgInput" rows="1" placeholder="Tulis pesan..." style="color: var(--text-main);" class="w-full bg-transparent text-sm placeholder:opacity-50 focus:outline-none resize-none max-h-28 leading-snug"></textarea>
       </div>
@@ -562,6 +566,31 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   </div>
 </div>
 
+<!-- Media Lightbox (Photo & Video) Modal -->
+<div id="imageLightboxModal" class="hidden fixed inset-0 z-[95] bg-black/90 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6" onclick="if(event.target === this) closeImageLightbox()">
+  <div class="flex items-center justify-between gap-3 z-10">
+    <div class="min-w-0 text-white">
+      <div id="lightboxSenderLabel" class="text-xs sm:text-sm font-bold truncate">Media</div>
+      <div id="lightboxMetaLabel" class="text-[11px] text-white/65 font-mono truncate"></div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" id="lightboxPlayBtn" onclick="toggleLightboxPlay()" class="hidden px-3 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/30 text-xs font-bold transition">▶️ Putar</button>
+      <button type="button" id="lightboxZoomBtn" onclick="toggleLightboxZoom()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">🔍 Perbesar</button>
+      <button type="button" onclick="downloadLightboxImage()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-lg hover:opacity-95 transition">⬇️ Unduh</button>
+      <button type="button" onclick="closeImageLightbox()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold transition">✕</button>
+    </div>
+  </div>
+
+  <div class="flex-1 flex items-center justify-center overflow-auto my-3">
+    <img id="lightboxImgEl" src="" alt="Pratinjau Foto" onclick="toggleLightboxZoom()" class="max-h-[78vh] max-w-full rounded-2xl object-contain shadow-2xl transition-transform duration-200 cursor-zoom-in select-none">
+    <video id="lightboxVideoEl" src="" controls playsinline preload="metadata" class="hidden max-h-[78vh] max-w-full rounded-2xl object-contain shadow-2xl transition-transform duration-200 bg-black"></video>
+  </div>
+
+  <div id="lightboxHintText" class="text-center text-[11px] text-white/60">
+    Ketuk media untuk memperbesar/menormalkan • Tekan Unduh untuk menyimpan ke perangkat
+  </div>
+</div>
+
 <script>
 let ACTIVE_ENDPOINT_URL = '';
 
@@ -644,7 +673,7 @@ function openDeleteMsgModal(msg) {
   const previewEl = document.getElementById('deleteMsgPreviewText');
   const forEveryoneBtn = document.getElementById('deleteForEveryoneBtn');
   if (previewEl) {
-    previewEl.innerText = msg.image ? '📷 Foto' : (msg.text || 'Pesan');
+    previewEl.innerText = msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : (msg.text || 'Pesan'));
   }
   const isMine = myProfile && msg.senderId === myProfile.id;
   if (forEveryoneBtn) {
@@ -672,7 +701,7 @@ function removeMessageFromUiAndCache(roomId, msgId) {
     const remaining = (roomMessagesCache[roomId] || []).filter(m => !isMessageHiddenForMe(m));
     if (remaining.length > 0) {
       const last = remaining[remaining.length - 1];
-      scheduleRoomPreviewUpdate(roomId, last.image ? '📷 Foto' : (last.text || ''), last.time);
+      scheduleRoomPreviewUpdate(roomId, last.video ? '🎬 Video' : (last.image ? '📷 Foto' : (last.text || '')), last.time);
     } else {
       scheduleRoomPreviewUpdate(roomId, 'Belum ada pesan', r.lastTime || Date.now());
     }
@@ -703,6 +732,10 @@ function confirmDeleteForEveryone() {
       roomId: roomId,
       peerId: peerId,
       senderId: myProfile.id
+    }, (ack) => {
+      if (ack && ack.ok === false) {
+        alert(ack.error || 'Gagal menghapus pesan untuk semua orang di server.');
+      }
     });
   }
 }
@@ -711,6 +744,8 @@ let activeRoomId = null;
 let filterTab = 'all';
 let replyTarget = null;
 let pendingImage = null;
+let pendingVideo = null;
+let pendingVideoName = '';
 let socket = null;
 
 // Riwayat pesan dikelola langsung di memori sesi dari server (tanpa membebani localStorage HP)
@@ -1225,7 +1260,9 @@ function initRealtimeEngine() {
     socket = io(serverUrl, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionDelay: 1200
+      reconnectionDelay: 1200,
+      reconnectionDelayMax: 5000,
+      timeout: 20000
     });
 
     bindCallSocketEvents();
@@ -1264,7 +1301,7 @@ function initRealtimeEngine() {
 
       if (filtered.length > 0) {
         const last = filtered[filtered.length - 1];
-        scheduleRoomPreviewUpdate(roomId, last.audio ? '🎤 Voice Note' : (last.image ? '📷 Foto' : last.text), last.time);
+        scheduleRoomPreviewUpdate(roomId, last.audio ? '🎤 Voice Note' : (last.video ? '🎬 Video' : (last.image ? '📷 Foto' : last.text)), last.time);
       }
 
       if (activeRoomId === roomId) {
@@ -1310,7 +1347,7 @@ function initRealtimeEngine() {
           type: 'private',
           peerId: senderCleanId,
           name: savedAlias || msg.senderName || senderCleanId,
-          lastMsg: (msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai')),
+          lastMsg: (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai'))),
           lastTime: msg.time || Date.now()
         });
         saveRooms();
@@ -1325,7 +1362,7 @@ function initRealtimeEngine() {
         roomMessagesCache[msg.roomId].push(msg);
       }
 
-      scheduleRoomPreviewUpdate(msg.roomId, (msg.image ? '📷 Foto' : msg.text), msg.time);
+      scheduleRoomPreviewUpdate(msg.roomId, (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : msg.text)), msg.time);
 
       if (activeRoomId === msg.roomId) {
         enqueueIncomingMessage(msg);
@@ -1540,9 +1577,18 @@ function buildMessageElement(msg, animate = false) {
     </div>`;
   }
 
-  if (msg.image) {
-    html += `<img src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5">`;
+  if (msg.video) {
+    html += `<div class="relative mb-1.5 rounded-xl overflow-hidden bg-black/80 max-w-[260px]">
+      <video src="${msg.video}" preload="metadata" playsinline muted class="rounded-xl max-h-64 w-auto object-contain"></video>
+      <button type="button" data-open-video="1" style="background: rgba(0,0,0,0.62);" class="absolute inset-0 flex items-center justify-center text-white hover:bg-black/45 transition">
+        <span class="w-12 h-12 rounded-full bg-white/90 text-[#06120f] flex items-center justify-center text-lg font-extrabold shadow-lg">▶</span>
+      </button>
+    </div>`;
+  } else if (msg.image) {
+    html += `<img data-chat-img="1" src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5 cursor-zoom-in hover:brightness-95 transition">`;
   }
+
+
 
   html += `<div class="flex flex-wrap items-end justify-end gap-2">
     <span class="whitespace-pre-wrap break-words text-left flex-1 min-w-[60px]">${esc(msg.text || '')}</span>
@@ -1567,6 +1613,27 @@ function buildMessageElement(msg, animate = false) {
   }, { passive: true });
   bubble.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
   bubble.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
+  const senderDisplay = isMe ? (myProfile?.name || 'Saya') : (getContactAlias(msg.senderId) || msg.senderName || msg.senderId);
+  const metaInfo = `${msg.senderId || ''} • ${formatClock(msg.time)}`;
+
+  const imgEl = bubble.querySelector('img[data-chat-img="1"]');
+  if (imgEl && msg.image) {
+    imgEl.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openImageLightbox(msg.image, senderDisplay, metaInfo, 'image');
+    });
+  }
+
+  const openVidBtn = bubble.querySelector('button[data-open-video="1"]');
+  const inlineVidEl = bubble.querySelector('video');
+  if (msg.video && (openVidBtn || inlineVidEl)) {
+    const triggerOpenVideo = (ev) => {
+      ev.stopPropagation();
+      openImageLightbox(msg.video, senderDisplay, metaInfo, 'video');
+    };
+    openVidBtn?.addEventListener('click', triggerOpenVideo);
+    inlineVidEl?.addEventListener('click', triggerOpenVideo);
+  }
   row.appendChild(bubble);
   return row;
 }
@@ -1661,7 +1728,7 @@ function renderMessages(scrollToBottom = true) {
 }
 
 function setReply(msg) {
-  replyTarget = { id: msg.id, senderName: msg.senderName, text: (msg.image ? '📷 Foto' : msg.text) };
+  replyTarget = { id: msg.id, senderName: msg.senderName, text: (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : msg.text)) };
   document.getElementById('replySenderName').innerText = replyTarget.senderName;
   document.getElementById('replyPreviewText').innerText = replyTarget.text;
   document.getElementById('replyBar').classList.remove('hidden');
@@ -1676,6 +1743,40 @@ function cancelReply() {
 function onSelectImage(e) {
   const f = e.target.files?.[0];
   if (!f) return;
+
+  if (f.type && f.type.startsWith('video/')) {
+    const maxBytes = 50 * 1024 * 1024;
+    if (f.size > maxBytes) {
+      alert('Ukuran video maksimal 50 MB.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pendingImage = null;
+      pendingVideo = ev.target.result;
+      pendingVideoName = f.name || 'video.mp4';
+
+      const imgPrev = document.getElementById('imgThumbPreview');
+      const vidPrev = document.getElementById('vidThumbPreview');
+      const badge = document.getElementById('mediaTypeBadge');
+      if (imgPrev) imgPrev.classList.add('hidden');
+      if (vidPrev) {
+        vidPrev.src = pendingVideo;
+        vidPrev.classList.remove('hidden');
+      }
+      if (badge) {
+        badge.innerText = 'VID';
+        badge.classList.remove('hidden');
+      }
+      document.getElementById('imgNamePreview').innerText = pendingVideoName;
+      document.getElementById('imagePreviewBar').classList.remove('hidden');
+    };
+    reader.readAsDataURL(f);
+    e.target.value = '';
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
@@ -1686,8 +1787,23 @@ function onSelectImage(e) {
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      pendingVideo = null;
+      pendingVideoName = '';
       pendingImage = canvas.toDataURL('image/jpeg', 0.72);
-      document.getElementById('imgThumbPreview').src = pendingImage;
+
+      const imgPrev = document.getElementById('imgThumbPreview');
+      const vidPrev = document.getElementById('vidThumbPreview');
+      const badge = document.getElementById('mediaTypeBadge');
+      if (vidPrev) {
+        vidPrev.pause();
+        vidPrev.removeAttribute('src');
+        vidPrev.classList.add('hidden');
+      }
+      if (badge) badge.classList.add('hidden');
+      if (imgPrev) {
+        imgPrev.src = pendingImage;
+        imgPrev.classList.remove('hidden');
+      }
       document.getElementById('imgNamePreview').innerText = f.name;
       document.getElementById('imagePreviewBar').classList.remove('hidden');
     };
@@ -1699,8 +1815,22 @@ function onSelectImage(e) {
 
 function clearImageAttachment() {
   pendingImage = null;
+  pendingVideo = null;
+  pendingVideoName = '';
+  const imgPrev = document.getElementById('imgThumbPreview');
+  const vidPrev = document.getElementById('vidThumbPreview');
+  const badge = document.getElementById('mediaTypeBadge');
+  if (imgPrev) imgPrev.classList.remove('hidden');
+  if (vidPrev) {
+    vidPrev.pause();
+    vidPrev.removeAttribute('src');
+    vidPrev.classList.add('hidden');
+  }
+  if (badge) badge.classList.add('hidden');
   document.getElementById('imagePreviewBar').classList.add('hidden');
 }
+
+
 
 let peerConn = null;
 let localCallStream = null;
@@ -1723,6 +1853,7 @@ const rtcConfig = {
     { urls: 'stun:stun1.l.google.com:19302' }
   ]
 };
+
 
 let ringtoneCtx = null;
 let ringtoneInterval = null;
@@ -2114,6 +2245,7 @@ function bindCallSocketEvents() {
   });
 }
 
+
 function sendMessage() {
   if (!activeRoomId || !myProfile) return;
   const room = rooms.find(x => x.id === activeRoomId);
@@ -2122,7 +2254,7 @@ function sendMessage() {
 
   const inp = document.getElementById('msgInput');
   const text = inp.value.trim();
-  if (!text && !pendingImage) return;
+  if (!text && !pendingImage && !pendingVideo) return;
 
   const msgObj = {
     id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -2132,6 +2264,7 @@ function sendMessage() {
     senderName: myProfile.name,
     text: text,
     image: pendingImage || null,
+    video: pendingVideo || null,
     replyTo: replyTarget || null,
     time: Date.now()
   };
@@ -2143,14 +2276,21 @@ function sendMessage() {
 
   if (!roomMessagesCache[activeRoomId]) roomMessagesCache[activeRoomId] = [];
   roomMessagesCache[activeRoomId].push(msgObj);
-  scheduleRoomPreviewUpdate(activeRoomId, msgObj.image ? '📷 Foto' : msgObj.text, msgObj.time);
+  const previewText = msgObj.video ? '🎬 Video' : (msgObj.image ? '📷 Foto' : msgObj.text);
+  scheduleRoomPreviewUpdate(activeRoomId, previewText, msgObj.time);
   enqueueIncomingMessage(msgObj);
 
   const box = document.getElementById('messagesContainer');
   if (box) box.scrollTop = box.scrollHeight;
 
   if (socket && socket.connected) {
-    socket.emit('send_message', msgObj);
+    socket.emit('send_message', msgObj, (ack) => {
+      if (ack && ack.ok === false) {
+        alert(ack.error || 'Pesan/media gagal dikirim oleh server (kemungkinan ukuran melebihi batas server).');
+      }
+    });
+  } else {
+    alert('Koneksi Socket.IO sedang terputus. Pesan ditampilkan lokal dan akan tersinkronisasi setelah terhubung kembali.');
   }
 }
 
@@ -2377,6 +2517,15 @@ function handleUrlInvite() {
   }
 }
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const lb = document.getElementById('imageLightboxModal');
+    if (lb && !lb.classList.contains('hidden')) {
+      closeImageLightbox();
+    }
+  }
+});
+
 function dismissSplashScreen() {
   const splash = document.getElementById('splashScreen');
   if (!splash) return;
@@ -2412,6 +2561,165 @@ window.onload = async function() {
 
   dismissSplashScreen();
 };
+
+let lightboxCurrentSrc = '';
+let lightboxCurrentMeta = '';
+let lightboxCurrentType = 'image';
+let lightboxZoomed = false;
+
+function syncLightboxPlayButton() {
+  const vid = document.getElementById('lightboxVideoEl');
+  const playBtn = document.getElementById('lightboxPlayBtn');
+  if (!vid || !playBtn || lightboxCurrentType !== 'video') return;
+  playBtn.innerText = vid.paused ? '▶️ Putar' : '⏸️ Jeda';
+}
+
+function openImageLightbox(src, senderLabel = 'Media', metaLabel = '', mediaType = 'image') {
+  if (!src) return;
+  lightboxCurrentSrc = src;
+  lightboxCurrentMeta = metaLabel || 'JefriChat';
+  lightboxCurrentType = mediaType === 'video' ? 'video' : 'image';
+  lightboxZoomed = false;
+
+  const modal = document.getElementById('imageLightboxModal');
+  const img = document.getElementById('lightboxImgEl');
+  const vid = document.getElementById('lightboxVideoEl');
+  const senderEl = document.getElementById('lightboxSenderLabel');
+  const metaEl = document.getElementById('lightboxMetaLabel');
+  const zoomBtn = document.getElementById('lightboxZoomBtn');
+  const playBtn = document.getElementById('lightboxPlayBtn');
+  const hintEl = document.getElementById('lightboxHintText');
+
+  if (senderEl) senderEl.innerText = senderLabel || (lightboxCurrentType === 'video' ? 'Video' : 'Foto');
+  if (metaEl) metaEl.innerText = lightboxCurrentMeta;
+  if (zoomBtn) zoomBtn.innerText = '🔍 Perbesar';
+
+  if (lightboxCurrentType === 'video') {
+    if (img) {
+      img.removeAttribute('src');
+      img.style.transform = 'scale(1)';
+      img.classList.add('hidden');
+    }
+    if (vid) {
+      vid.classList.remove('hidden');
+      vid.style.transform = 'scale(1)';
+      vid.src = src;
+      vid.onplay = syncLightboxPlayButton;
+      vid.onpause = syncLightboxPlayButton;
+      vid.onended = syncLightboxPlayButton;
+      vid.play().catch(() => {});
+    }
+    if (playBtn) {
+      playBtn.classList.remove('hidden');
+      playBtn.innerText = '⏸️ Jeda';
+    }
+    if (hintEl) {
+      hintEl.innerText = 'Gunakan kontrol pemutar atau tombol Putar/Jeda • Tekan Perbesar untuk zoom • Tekan Unduh untuk menyimpan';
+    }
+  } else {
+    if (vid) {
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.style.transform = 'scale(1)';
+      vid.classList.add('hidden');
+    }
+    if (playBtn) playBtn.classList.add('hidden');
+    if (img) {
+      img.classList.remove('hidden');
+      img.src = src;
+      img.style.transform = 'scale(1)';
+      img.classList.remove('cursor-zoom-out', 'scale-150');
+      img.classList.add('cursor-zoom-in');
+    }
+    if (hintEl) {
+      hintEl.innerText = 'Ketuk gambar untuk memperbesar/menormalkan • Tekan Unduh untuk menyimpan ke perangkat';
+    }
+  }
+
+  if (modal) modal.classList.remove('hidden');
+}
+
+function toggleLightboxPlay() {
+  if (lightboxCurrentType !== 'video') return;
+  const vid = document.getElementById('lightboxVideoEl');
+  if (!vid) return;
+  if (vid.paused) {
+    vid.play().catch(() => {});
+  } else {
+    vid.pause();
+  }
+  syncLightboxPlayButton();
+}
+
+function toggleLightboxZoom() {
+  const target = lightboxCurrentType === 'video'
+    ? document.getElementById('lightboxVideoEl')
+    : document.getElementById('lightboxImgEl');
+  const zoomBtn = document.getElementById('lightboxZoomBtn');
+  if (!target) return;
+  lightboxZoomed = !lightboxZoomed;
+  if (lightboxZoomed) {
+    target.style.transform = 'scale(1.65)';
+    if (lightboxCurrentType === 'image') {
+      target.classList.remove('cursor-zoom-in');
+      target.classList.add('cursor-zoom-out');
+    }
+    if (zoomBtn) zoomBtn.innerText = '🔎 Normal';
+  } else {
+    target.style.transform = 'scale(1)';
+    if (lightboxCurrentType === 'image') {
+      target.classList.remove('cursor-zoom-out');
+      target.classList.add('cursor-zoom-in');
+    }
+    if (zoomBtn) zoomBtn.innerText = '🔍 Perbesar';
+  }
+}
+
+function closeImageLightbox() {
+  lightboxZoomed = false;
+  const img = document.getElementById('lightboxImgEl');
+  const vid = document.getElementById('lightboxVideoEl');
+  if (img) {
+    img.style.transform = 'scale(1)';
+  }
+  if (vid) {
+    vid.pause();
+    vid.removeAttribute('src');
+    vid.style.transform = 'scale(1)';
+  }
+  document.getElementById('imageLightboxModal')?.classList.add('hidden');
+}
+
+async function downloadLightboxImage() {
+  if (!lightboxCurrentSrc) return;
+  const isVid = lightboxCurrentType === 'video';
+  const ext = isVid ? 'mp4' : 'jpg';
+  const fileName = `jefrichat-${isVid ? 'video' : 'foto'}-${Date.now()}.${ext}`;
+  try {
+    if (lightboxCurrentSrc.startsWith('data:')) {
+      const a = document.createElement('a');
+      a.href = lightboxCurrentSrc;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    const resp = await fetch(lightboxCurrentSrc);
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+  } catch (err) {
+    window.open(lightboxCurrentSrc, '_blank', 'noopener,noreferrer');
+  }
+}
+
 </script>
 </body>
 </html>
