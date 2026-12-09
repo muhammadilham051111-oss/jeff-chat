@@ -846,6 +846,28 @@ function initRealtimeEngine() {
       if (!msg || !msg.id || !msg.roomId) return;
       if (myProfile && msg.senderId !== myProfile.id && isUserBlocked(msg.senderId)) return;
 
+      const isIncomingPrivate =
+        myProfile &&
+        msg.senderId &&
+        msg.senderId !== myProfile.id &&
+        String(msg.roomId).startsWith('PRV-');
+
+      if (isIncomingPrivate && !rooms.some(r => r.id === msg.roomId)) {
+        rooms.unshift({
+          id: msg.roomId,
+          type: 'private',
+          peerId: String(msg.senderId).toUpperCase(),
+          name: msg.senderName || String(msg.senderId).toUpperCase(),
+          lastMsg: msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai'),
+          lastTime: msg.time || Date.now()
+        });
+        saveRooms();
+        renderRoomList();
+        if (socket && socket.connected) {
+          socket.emit('join_room', { roomId: msg.roomId, limit: INITIAL_MSG_BATCH });
+        }
+      }
+
       if (!roomMessagesCache[msg.roomId]) roomMessagesCache[msg.roomId] = [];
       if (!roomMessagesCache[msg.roomId].some((m) => m.id === msg.id)) {
         roomMessagesCache[msg.roomId].push(msg);
@@ -1210,6 +1232,7 @@ function sendMessage() {
   const msgObj = {
     id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     roomId: activeRoomId,
+    peerId: room && room.type === 'private' ? getPeerIdFromRoom(room) : null,
     senderId: myProfile.id,
     senderName: myProfile.name,
     text: text,
