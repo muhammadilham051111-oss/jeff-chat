@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="emerald">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070d11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JefriChat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg-app: #070d11;
+  --bg-panel: #0e171d;
+  --bg-header: #131f27;
+  --bg-elevated: #192832;
+  --bg-hover: #1e2f3b;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --text-main: #f0f6fa;
+  --text-muted: #8fa3b0;
+  --accent: #00c49a;
+  --accent-soft: rgba(0, 196, 154, 0.14);
+  --accent-contrast: #06120f;
+  --bubble-out: #0b5a4a;
+  --bubble-in: #182630;
+  --glow: rgba(0, 196, 154, 0.28);
+}
+
+html[data-theme="midnight"] {
+  --bg-app: #070913;
+  --bg-panel: #0d1122;
+  --bg-header: #121830;
+  --bg-elevated: #182040;
+  --bg-hover: #1f2952;
+  --border-subtle: rgba(130, 160, 255, 0.1);
+  --text-main: #f2f5ff;
+  --text-muted: #8c99c4;
+  --accent: #5b8cff;
+  --accent-soft: rgba(91, 140, 255, 0.16);
+  --accent-contrast: #080d1e;
+  --bubble-out: #24459c;
+  --bubble-in: #161e3b;
+  --glow: rgba(91, 140, 255, 0.28);
+}
+
+html[data-theme="sunset"] {
+  --bg-app: #12090c;
+  --bg-panel: #1b0e13;
+  --bg-header: #24131a;
+  --bg-elevated: #2e1922;
+  --bg-hover: #3a202b;
+  --border-subtle: rgba(255, 150, 180, 0.1);
+  --text-main: #fff2f6;
+  --text-muted: #bd94a2;
+  --accent: #ff5e8a;
+  --accent-soft: rgba(255, 94, 138, 0.16);
+  --accent-contrast: #1e070e;
+  --bubble-out: #7d223f;
+  --bubble-in: #28151d;
+  --glow: rgba(255, 94, 138, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  overflow: hidden;
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(143, 163, 176, 0.22); border-radius: 9999px; }
+
+.chat-canvas {
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(circle at 15% 15%, var(--glow) 0%, transparent 42%),
+    radial-gradient(circle at 85% 85%, rgba(255, 255, 255, 0.025) 0%, transparent 45%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+  transition: background-color 0.35s ease;
+}
+
+.bubble-out {
+  background: linear-gradient(135deg, var(--bubble-out), color-mix(in srgb, var(--bubble-out) 82%, black));
+  color: var(--text-main);
+  border-radius: 16px 4px 16px 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.bubble-in {
+  background: var(--bubble-in);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px 16px 16px 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+@keyframes msgPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.msg-animate {
+  animation: msgPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes modalIn {
+  0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-animate {
+  animation: modalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Loading Screen Animations */
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.75; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+@keyframes floatLogo {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
+@keyframes shimmerBar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes orbDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18px, -14px) scale(1.08); }
+}
+
+.splash-ring {
+  animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+.splash-logo {
+  animation: floatLogo 2.4s ease-in-out infinite;
+}
+.splash-shimmer {
+  animation: shimmerBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.splash-orb {
+  animation: orbDrift 5s ease-in-out infinite;
+}
+</style>
+</head>
+<body class="h-dvh w-screen overflow-hidden flex">
+
+<!-- Animated Loading Splash Screen -->
+<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#070d11] transition-all duration-500 ease-out">
+  <div class="splash-orb absolute w-72 h-72 rounded-full bg-[#00c49a]/15 blur-3xl pointer-events-none"></div>
+  <div class="splash-orb absolute w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl translate-x-24 translate-y-20 pointer-events-none" style="animation-delay: -2s;"></div>
+
+  <div class="relative flex items-center justify-center mb-6">
+    <div class="splash-ring absolute w-24 h-24 rounded-3xl border-2 border-[#00c49a]/50"></div>
+    <div class="splash-logo relative w-20 h-20 rounded-3xl bg-gradient-to-br from-[#00c49a] to-[#008f72] flex items-center justify-center shadow-2xl shadow-[#00c49a]/30">
+      <svg class="w-10 h-10 text-[#06120f]" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.75 1.45 5.2 3.72 6.81-.14 1.24-.62 2.66-1.46 3.74a.5.5 0 0 0 .56.77c1.82-.48 3.63-1.26 4.78-1.85.76.17 1.56.27 2.4.27 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="text-center space-y-1.5 relative z-10">
+    <div class="text-2xl font-extrabold tracking-tight text-white">JefriChat</div>
+    <div id="splashStatusText" class="text-xs font-medium text-[#8fa3b0] tracking-wide">Menghubungkan ke server Termux...</div>
+  </div>
+
+  <div class="mt-7 w-44 h-1.5 rounded-full bg-white/10 overflow-hidden relative z-10">
+    <div class="splash-shimmer w-1/2 h-full rounded-full bg-gradient-to-r from-transparent via-[#00c49a] to-transparent"></div>
+  </div>
+</div>
+
+<!-- Left Sidebar -->
+<aside id="leftPane" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="w-full md:w-[370px] lg:w-[410px] h-full border-r flex flex-col shrink-0 z-20 transition-all duration-300">
+  <header style="background: var(--bg-header); border-color: var(--border-subtle);" class="h-16 px-4 border-b flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3 cursor-pointer group" onclick="openProfileModal()">
+      <div id="myAvatar" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 18px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-extrabold text-base transition-transform duration-200 group-hover:scale-105">J</div>
+      <div class="leading-tight">
+        <div id="myDisplayName" class="font-bold text-sm tracking-tight">Pengguna</div>
+        <div class="flex items-center gap-1.5 text-[11px]" style="color: var(--text-muted);">
+          <span>ID:</span>
+          <span id="myUserIdBadge" style="color: var(--accent);" class="font-mono font-bold">---</span>
+          <button type="button" onclick="event.stopPropagation(); copyMyId()" style="background: var(--bg-elevated);" class="text-[10px] px-2 py-0.5 rounded-md font-medium hover:opacity-85 transition">Salin</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1" style="color: var(--text-muted);">
+      <button type="button" onclick="openNewChatModal('private')" title="Chat Privat" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">💬</button>
+      <button type="button" onclick="openNewChatModal('group')" title="Grup" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">👥</button>
+      <button type="button" onclick="openSettingsModal()" title="Pengaturan" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">⚙️</button>
+    </div>
+  </header>
+
+  <div style="border-color: var(--border-subtle);" class="p-3 border-b space-y-2.5">
+    <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex items-center border rounded-2xl px-3.5 py-2 gap-2.5 transition focus-within:ring-2" >
+      <span class="text-xs opacity-60">🔍</span>
+      <input type="text" id="searchRoomInput" oninput="renderRoomList()" placeholder="Cari obrolan atau grup..." style="color: var(--text-main);" class="w-full bg-transparent text-xs placeholder:opacity-50 focus:outline-none">
+    </div>
+
+    <div class="flex items-center justify-between px-1 text-[11px]" style="color: var(--text-muted);">
+      <div class="flex items-center gap-1.5">
+        <span id="syncDot" style="background: var(--accent); box-shadow: 0 0 8px var(--glow);" class="w-2 h-2 rounded-full"></span>
+        <span id="syncModeLabel" class="font-medium">Terhubung</span>
+      </div>
+      <span id="blockedCountBadge" class="text-[10px] px-2 py-0.5 rounded-full opacity-80" style="background: var(--bg-elevated);">0 diblokir</span>
+    </div>
+
+    <div class="flex gap-1.5 text-xs pt-0.5">
+      <button type="button" id="tabAll" onclick="setFilterTab('all')" class="px-3.5 py-1.5 rounded-xl font-semibold transition-all">Semua</button>
+      <button type="button" id="tabGroup" onclick="setFilterTab('group')" class="px-3.5 py-1.5 rounded-xl font-medium transition-all">Grup</button>
+      <button type="button" id="tabPrivate" onclick="setFilterTab('private')" class="px-3.5 py-1.5 rounded-xl font-medium transition-all">Privat</button>
+    </div>
+  </div>
+
+  <div id="roomListBox" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+</aside>
+
+<!-- Right Chat Pane -->
+<main id="rightPane" class="hidden md:flex flex-1 flex-col h-full chat-canvas relative min-w-0">
+  <div id="welcomeScreen" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+    <div style="background: var(--accent-soft); border-color: var(--border-subtle);" class="w-20 h-20 rounded-3xl border flex items-center justify-center text-4xl mb-4 shadow-lg">💬</div>
+    <h1 class="text-2xl font-extrabold tracking-tight mb-2">Mulai Mengobrol</h1>
+    <p style="color: var(--text-muted);" class="text-xs sm:text-sm max-w-sm leading-relaxed mb-6">
+      Pilih obrolan di sebelah kiri atau mulai chat privat maupun grup baru menggunakan ID atau kode ruang.
+    </p>
+    <div class="flex flex-wrap justify-center gap-2.5 text-xs">
+      <button type="button" onclick="openNewChatModal('private')" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 8px 20px var(--glow);" class="px-5 py-2.5 font-bold rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition">💬 Chat Privat</button>
+      <button type="button" onclick="openNewChatModal('group')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="px-5 py-2.5 font-semibold rounded-2xl border hover:opacity-90 transition">👥 Grup Baru</button>
+    </div>
+  </div>
+
+  <div id="activeChatArea" class="hidden flex-1 flex flex-col h-full min-h-0">
+    <header style="background: var(--bg-header); border-color: var(--border-subtle);" class="h-16 px-3 sm:px-5 border-b flex items-center justify-between shrink-0 z-10 backdrop-blur-md">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" onclick="backToListMobile()" style="background: var(--bg-elevated);" class="md:hidden w-9 h-9 rounded-xl flex items-center justify-center text-base">←</button>
+        <div id="activeRoomAvatar" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold shrink-0">G</div>
+        <div class="min-w-0 cursor-pointer" onclick="openRoomInfoModal()">
+          <div id="activeRoomName" class="font-bold text-sm truncate">Nama Grup</div>
+          <div id="activeRoomSub" style="color: var(--text-muted);" class="text-[11px] truncate">Ketuk untuk detail & kode</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="blockPeerBtn" onclick="toggleBlockActivePeer()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold transition">Blokir</button>
+        <button type="button" onclick="shareInviteLink()" style="background: var(--accent-soft); color: var(--accent);" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:opacity-85 transition">🔗 Undang</button>
+        <button type="button" onclick="openRoomInfoModal()" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center text-sm">⋮</button>
+      </div>
+    </header>
+
+    <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 sm:px-7 py-4 space-y-2.5"></div>
+
+    <div id="replyBar" style="background: var(--bg-header); border-color: var(--border-subtle);" class="hidden px-4 py-2 border-t flex items-center justify-between gap-2">
+      <div style="border-color: var(--accent); background: var(--bg-elevated);" class="border-l-4 pl-3 py-1 min-w-0 flex-1 rounded-r-xl">
+        <div id="replySenderName" style="color: var(--accent);" class="text-[11px] font-bold truncate">Nama</div>
+        <div id="replyPreviewText" style="color: var(--text-muted);" class="text-xs truncate">Isi pesan...</div>
+      </div>
+      <button type="button" onclick="cancelReply()" class="p-1.5 opacity-70 hover:opacity-100">✕</button>
+    </div>
+
+    <div id="imagePreviewBar" style="background: var(--bg-header); border-color: var(--border-subtle);" class="hidden px-4 py-2 border-t flex items-center justify-between">
+      <div class="flex items-center gap-2.5 text-xs">
+        <img id="imgThumbPreview" src="" alt="Preview" class="w-10 h-10 object-cover rounded-xl">
+        <span id="imgNamePreview" class="truncate max-w-[200px] font-medium">gambar.jpg</span>
+      </div>
+      <button type="button" onclick="clearImageAttachment()" class="p-1.5 opacity-70 hover:opacity-100">✕</button>
+    </div>
+
+    <div id="blockedNoticeBar" class="hidden px-4 py-3 bg-rose-500/15 border-t border-rose-500/30 text-center text-xs text-rose-300 font-medium">
+      Kontak ini sedang diblokir. Buka blokir untuk mengirim pesan.
+    </div>
+
+    <footer id="chatComposer" style="background: var(--bg-header); border-color: var(--border-subtle);" class="px-3 sm:px-4 py-2.5 border-t flex items-end gap-2 shrink-0">
+      <input type="file" id="imgFileInput" accept="image/*" class="hidden" onchange="onSelectImage(event)">
+      <button type="button" onclick="document.getElementById('imgFileInput').click()" title="Kirim Foto" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">📎</button>
+      <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 border rounded-2xl px-3.5 py-2 flex items-center">
+        <textarea id="msgInput" rows="1" placeholder="Tulis pesan..." style="color: var(--text-main);" class="w-full bg-transparent text-sm placeholder:opacity-50 focus:outline-none resize-none max-h-28 leading-snug"></textarea>
+      </div>
+      <button type="button" onclick="sendMessage()" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 16px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 hover:scale-105 active:scale-95 transition">➤</button>
+    </footer>
+  </div>
+</main>
+
+<!-- New Chat / Group Modal -->
+<div id="newChatModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 id="newChatTitle" class="font-bold text-base">Obrolan Baru</h3>
+      <button type="button" onclick="closeModal('newChatModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+
+    <div id="privateForm" class="space-y-3">
+      <div style="background: var(--bg-elevated);" class="p-3 rounded-2xl text-xs space-y-1">
+        <div style="color: var(--text-muted);">ID Kamu:</div>
+        <div class="flex items-center justify-between">
+          <span id="modalMyIdText" style="color: var(--accent);" class="font-mono font-bold">---</span>
+          <button type="button" onclick="copyMyId()" style="background: var(--bg-hover);" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold">Salin</button>
+        </div>
+      </div>
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">ID Teman</label>
+        <input type="text" id="targetPeerIdInput" placeholder="Contoh: JFR-AB1234" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm uppercase focus:outline-none">
+      </div>
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Kontak (Opsional)</label>
+        <input type="text" id="targetPeerNameInput" placeholder="Nama teman..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
+      </div>
+      <button type="button" onclick="startPrivateChat()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-95 transition">Mulai Chat</button>
+    </div>
+
+    <div id="groupForm" class="hidden space-y-3">
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Grup</label>
+        <input type="text" id="groupNameInput" placeholder="Nama grup..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
+      </div>
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">Kode Grup (Kosongkan untuk buat baru)</label>
+        <input type="text" id="groupCodeInput" placeholder="Masukkan kode grup..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm uppercase focus:outline-none">
+      </div>
+      <button type="button" onclick="createOrJoinGroup()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-95 transition">Masuk / Buat Grup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base">Profil</h3>
+      <button type="button" onclick="closeModal('profileModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Tampilan</label>
+        <input type="text" id="profileNameInput" placeholder="Nama kamu..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
+      </div>
+      <div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-3 rounded-2xl text-xs">
+        ID Perangkat: <b id="profileIdDisplay" style="color: var(--accent);" class="font-mono">---</b>
+      </div>
+      <button type="button" onclick="saveProfile()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Room Info Modal -->
+<div id="roomInfoModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base">Detail Obrolan</h3>
+      <button type="button" onclick="closeModal('roomInfoModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+    <div style="background: var(--bg-elevated);" class="p-3.5 rounded-2xl space-y-2 text-xs">
+      <div style="color: var(--text-muted);">Nama:</div>
+      <div id="infoRoomTitle" class="font-bold text-sm">-</div>
+      <div style="color: var(--text-muted);" class="pt-1">Kode Undangan:</div>
+      <div style="background: var(--bg-panel);" class="flex items-center justify-between p-2.5 rounded-xl">
+        <span id="infoRoomCode" style="color: var(--accent);" class="font-mono font-bold">-</span>
+        <button type="button" onclick="shareInviteLink()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3 py-1 rounded-lg font-bold text-[11px]">Salin Link</button>
+      </div>
+    </div>
+    <div class="space-y-2">
+      <button type="button" id="infoBlockBtn" onclick="toggleBlockFromInfo()" class="hidden w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-xs rounded-2xl transition">Blokir Pengguna</button>
+      <button type="button" onclick="leaveCurrentRoom()" class="w-full py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs rounded-2xl transition">Keluar dari Obrolan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal (Only Theme & Block List) -->
+<div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md rounded-3xl p-5 space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base">⚙️ Pengaturan</h3>
+      <button type="button" onclick="closeModal('settingsModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+
+    <!-- Termux Server URL -->
+    <div class="space-y-2">
+      <div class="text-xs font-bold uppercase tracking-wider opacity-70">URL Server Termux (Tunnel)</div>
+      <div class="flex gap-2">
+        <input type="text" id="serverUrlInput" placeholder="https://xxxx.trycloudflare.com" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-3 py-2 border rounded-xl text-xs focus:outline-none">
+        <button type="button" onclick="saveServerUrl()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3.5 py-2 rounded-xl text-xs font-bold transition">Simpan</button>
+      </div>
+      <div style="color: var(--text-muted);" class="text-[11px]">Isi URL publik tunnel (Cloudflare/ngrok) dari Termux agar bisa terhubung beda jaringan.</div>
+    </div>
+
+    <!-- Theme Switcher -->
+    <div class="space-y-2.5">
+      <div class="text-xs font-bold uppercase tracking-wider opacity-70">Ubah Tema</div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="themeBtn-emerald" onclick="applyTheme('emerald')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-[#00c49a] inline-block"></span>
+          <span class="text-xs font-bold">Emerald</span>
+        </button>
+        <button type="button" id="themeBtn-midnight" onclick="applyTheme('midnight')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-[#5b8cff] inline-block"></span>
+          <span class="text-xs font-bold">Midnight</span>
+        </button>
+        <button type="button" id="themeBtn-sunset" onclick="applyTheme('sunset')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-[#ff5e8a] inline-block"></span>
+          <span class="text-xs font-bold">Sunset</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Block List Section -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Daftar Blokir</span>
+        <span id="modalBlockedCount" style="color: var(--accent);" class="text-xs font-bold">0</span>
+      </div>
+
+      <div class="flex gap-2">
+        <input type="text" id="manualBlockInput" placeholder="Masukkan ID (misal: JFR-XXXX)" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-3 py-2 border rounded-xl text-xs uppercase focus:outline-none">
+        <button type="button" onclick="blockManualId()" class="px-3.5 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-bold transition">Blokir</button>
+      </div>
+
+      <div id="blockedListContainer" class="space-y-2 pt-1"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let DYNAMIC_TERMUX_URL = 'https://chairs-clinton-generation-welcome.trycloudflare.com';
+
+async function fetchLatestServerUrl() {
+  try {
+    const res = await fetch('./server.json?t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.url === 'string' && data.url.startsWith('http')) {
+        DYNAMIC_TERMUX_URL = data.url.trim().replace(/\/+$/, '');
+      }
+    }
+  } catch (e) {}
+  return DYNAMIC_TERMUX_URL;
+}
+
+function getServerUrl() {
+  return DYNAMIC_TERMUX_URL.replace(/\/+$/, '');
+}
+
+function generateCandidateId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let randomPart = '';
+  if (window.crypto && window.crypto.getRandomValues) {
+    const arr = new Uint32Array(6);
+    window.crypto.getRandomValues(arr);
+    for (let i = 0; i < 6; i++) {
+      randomPart += chars[arr[i] % chars.length];
+    }
+  } else {
+    for (let i = 0; i < 6; i++) {
+      randomPart += chars[Math.floor(Math.random() * chars.length)];
+    }
+  }
+  const timeTag = Date.now().toString(36).slice(-2).toUpperCase();
+  return `JFR-${randomPart}${timeTag}`;
+}
+
+let myProfile = null;
+try { myProfile = JSON.parse(localStorage.getItem('jefrichat_profile') || 'null'); } catch (e) {}
+
+let rooms = [];
+try { rooms = JSON.parse(localStorage.getItem('jefrichat_rooms') || '[]'); } catch (e) { rooms = []; }
+if (rooms.length === 0) {
+  rooms.push({
+    id: 'GRP-UMUM01',
+    type: 'group',
+    name: 'Grup Nongkrong Umum',
+    lastMsg: 'Selamat datang!',
+    lastTime: Date.now()
+  });
+  saveRooms();
+}
+
+let blockedUsers = [];
+try { blockedUsers = JSON.parse(localStorage.getItem('jefrichat_blocked') || '[]'); } catch (e) { blockedUsers = []; }
+
+let activeRoomId = null;
+let filterTab = 'all';
+let replyTarget = null;
+let pendingImage = null;
+let socket = null;
+
+// Riwayat pesan dikelola langsung di memori sesi dari server Termux (tanpa membebani localStorage HP)
+const roomMessagesCache = {};
+const roomHasMoreMap = {};
+const INITIAL_MSG_BATCH = 60;
+const LOAD_MORE_STEP = 50;
+let renderedMsgIds = new Set();
+let incomingQueue = [];
+let flushRafId = null;
+let roomListTimer = null;
+
+function emitWithAck(eventName, payload, timeoutMs = 4000) {
+  return new Promise((resolve) => {
+    if (!socket || !socket.connected) return resolve(null);
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) { settled = true; resolve(null); }
+    }, timeoutMs);
+    socket.emit(eventName, payload, (res) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(res);
+      }
+    });
+  });
+}
+
+async function ensureUniqueDeviceProfile() {
+  const statusEl = document.getElementById('splashStatusText');
+
+  if (myProfile && myProfile.id && myProfile.registered) {
+    if (socket && socket.connected) {
+      socket.emit('update_profile', { id: myProfile.id, name: myProfile.name });
+    }
+    return myProfile;
+  }
+
+  if (myProfile && myProfile.id && !myProfile.registered) {
+    if (socket && socket.connected) {
+      const res = await emitWithAck('claim_id', { id: myProfile.id, name: myProfile.name });
+      if (res && res.ok) {
+        myProfile.registered = true;
+        localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+        return myProfile;
+      }
+    } else {
+      localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+      return myProfile;
+    }
+  }
+
+  const defaultName = (myProfile && myProfile.name)
+    ? myProfile.name
+    : 'User_' + Math.floor(100 + Math.random() * 899);
+
+  if (statusEl) statusEl.innerText = 'Membuat ID unik perangkat...';
+
+  if (socket && socket.connected) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const candidateId = generateCandidateId();
+      const res = await emitWithAck('claim_id', { id: candidateId, name: defaultName });
+      if (res && res.ok) {
+        myProfile = { id: candidateId, name: defaultName, registered: true };
+        localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+        return myProfile;
+      }
+    }
+  }
+
+  const fallbackId = generateCandidateId();
+  myProfile = { id: fallbackId, name: defaultName, registered: false };
+  localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+  return myProfile;
+}
+
+function applyTheme(themeName) {
+  const valid = ['emerald', 'midnight', 'sunset'].includes(themeName) ? themeName : 'emerald';
+  document.documentElement.setAttribute('data-theme', valid);
+  localStorage.setItem('jefrichat_theme', valid);
+
+  ['emerald', 'midnight', 'sunset'].forEach(t => {
+    const btn = document.getElementById('themeBtn-' + t);
+    if (!btn) return;
+    if (t === valid) {
+      btn.style.borderColor = 'var(--accent)';
+      btn.style.boxShadow = '0 0 0 1px var(--accent)';
+    } else {
+      btn.style.borderColor = 'var(--border-subtle)';
+      btn.style.boxShadow = 'none';
+    }
+  });
+  updateFilterTabStyles();
+}
+
+function updateFilterTabStyles() {
+  ['all', 'group', 'private'].forEach(t => {
+    const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (!btn) return;
+    if (t === filterTab) {
+      btn.style.background = 'var(--accent-soft)';
+      btn.style.color = 'var(--accent)';
+    } else {
+      btn.style.background = 'var(--bg-elevated)';
+      btn.style.color = 'var(--text-muted)';
+    }
+  });
+}
+
+function saveBlockedUsers() {
+  try { localStorage.setItem('jefrichat_blocked', JSON.stringify(blockedUsers)); } catch (e) {}
+  updateBlockBadges();
+  renderBlockedList();
+  if (activeRoomId) {
+    refreshBlockUIForActiveRoom();
+    renderMessages(true);
+  }
+}
+
+function isUserBlocked(userId) {
+  if (!userId) return false;
+  return blockedUsers.some(u => u.id.toUpperCase() === String(userId).toUpperCase());
+}
+
+function getPeerIdFromRoom(room) {
+  if (!room || room.type !== 'private') return null;
+  if (room.peerId) return room.peerId.toUpperCase();
+  const clean = room.id.replace(/^PRV-/, '');
+  const parts = clean.split('_');
+  const other = parts.find(p => p !== (myProfile && myProfile.id));
+  return other ? other.toUpperCase() : null;
+}
+
+function blockUser(userId, displayName) {
+  const cleanId = String(userId || '').trim().toUpperCase();
+  if (!cleanId || (myProfile && cleanId === myProfile.id)) return;
+  if (!isUserBlocked(cleanId)) {
+    blockedUsers.unshift({
+      id: cleanId,
+      name: (displayName || cleanId).trim(),
+      time: Date.now()
+    });
+    saveBlockedUsers();
+  }
+}
+
+function unblockUser(userId) {
+  const cleanId = String(userId || '').trim().toUpperCase();
+  blockedUsers = blockedUsers.filter(u => u.id.toUpperCase() !== cleanId);
+  saveBlockedUsers();
+}
+
+function blockManualId() {
+  const inp = document.getElementById('manualBlockInput');
+  const val = (inp.value || '').trim().toUpperCase();
+  if (!val) return;
+  if (myProfile && val === myProfile.id) {
+    alert('Tidak bisa memblokir ID sendiri.');
+    return;
+  }
+  blockUser(val, val);
+  inp.value = '';
+}
+
+function toggleBlockActivePeer() {
+  const room = rooms.find(x => x.id === activeRoomId);
+  const peerId = getPeerIdFromRoom(room);
+  if (!peerId) return;
+  if (isUserBlocked(peerId)) {
+    unblockUser(peerId);
+  } else {
+    blockUser(peerId, room.name);
+  }
+}
+
+function toggleBlockFromInfo() {
+  toggleBlockActivePeer();
+  refreshBlockUIForActiveRoom();
+}
+
+function refreshBlockUIForActiveRoom() {
+  const room = rooms.find(x => x.id === activeRoomId);
+  const peerId = getPeerIdFromRoom(room);
+  const topBtn = document.getElementById('blockPeerBtn');
+  const infoBtn = document.getElementById('infoBlockBtn');
+  const composer = document.getElementById('chatComposer');
+  const notice = document.getElementById('blockedNoticeBar');
+
+  if (!peerId) {
+    topBtn.classList.add('hidden');
+    infoBtn.classList.add('hidden');
+    composer.classList.remove('hidden');
+    notice.classList.add('hidden');
+    return;
+  }
+
+  const blocked = isUserBlocked(peerId);
+  topBtn.classList.remove('hidden');
+  infoBtn.classList.remove('hidden');
+
+  if (blocked) {
+    topBtn.innerText = 'Buka Blokir';
+    topBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 transition';
+    infoBtn.innerText = 'Buka Blokir Pengguna';
+    composer.classList.add('hidden');
+    notice.classList.remove('hidden');
+  } else {
+    topBtn.innerText = 'Blokir';
+    topBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 transition';
+    infoBtn.innerText = 'Blokir Pengguna';
+    composer.classList.remove('hidden');
+    notice.classList.add('hidden');
+  }
+}
+
+function updateBlockBadges() {
+  const count = blockedUsers.length;
+  const b1 = document.getElementById('blockedCountBadge');
+  const b2 = document.getElementById('modalBlockedCount');
+  if (b1) b1.innerText = `${count} diblokir`;
+  if (b2) b2.innerText = `${count} ID`;
+}
+
+function renderBlockedList() {
+  const box = document.getElementById('blockedListContainer');
+  if (!box) return;
+  box.innerHTML = '';
+
+  if (blockedUsers.length === 0) {
+    box.innerHTML = `<div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-4 rounded-2xl text-center text-xs">Belum ada pengguna yang diblokir.</div>`;
+    return;
+  }
+
+  blockedUsers.forEach(u => {
+    const row = document.createElement('div');
+    row.style.background = 'var(--bg-elevated)';
+    row.style.borderColor = 'var(--border-subtle)';
+    row.className = 'p-3 rounded-2xl border flex items-center justify-between gap-2';
+    row.innerHTML = `
+      <div class="min-w-0">
+        <div class="text-xs font-bold truncate">${esc(u.name || u.id)}</div>
+        <div style="color: var(--text-muted);" class="text-[11px] font-mono truncate">${esc(u.id)}</div>
+      </div>
+      <button type="button" onclick="unblockUser('${esc(u.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/30 transition shrink-0">Buka Blokir</button>
+    `;
+    box.appendChild(row);
+  });
+}
+
+function initRealtimeEngine() {
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncModeLabel');
+  const serverUrl = getServerUrl();
+
+  if (socket) {
+    try { socket.disconnect(); } catch (e) {}
+    socket = null;
+  }
+
+  if (!serverUrl || serverUrl.includes('GANTI-DENGAN-URL-TUNNEL-KAMU')) {
+    dot.style.background = '#f59e0b';
+    label.innerText = 'Atur URL Termux';
+    label.style.color = '#fbbf24';
+    return;
+  }
+
+  try {
+    socket = io(serverUrl, {
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 1200
+    });
+
+    socket.on('connect', () => {
+      dot.style.background = 'var(--accent)';
+      label.innerText = 'Termux Online';
+      label.style.color = 'var(--accent)';
+      if (myProfile && myProfile.id) {
+        socket.emit('update_profile', { id: myProfile.id, name: myProfile.name });
+      }
+      if (activeRoomId) {
+        socket.emit('join_room', { roomId: activeRoomId, limit: INITIAL_MSG_BATCH });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      dot.style.background = '#f59e0b';
+      label.innerText = 'Terputus';
+      label.style.color = '#fbbf24';
+    });
+
+    socket.on('connect_error', () => {
+      dot.style.background = '#ef4444';
+      label.innerText = 'Gagal Konek';
+      label.style.color = '#f87171';
+    });
+
+    socket.on('room_history', ({ roomId, messages, hasMore }) => {
+      if (!roomId || !Array.isArray(messages)) return;
+      const filtered = messages.filter(
+        (m) => (myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId)
+      );
+      roomMessagesCache[roomId] = filtered;
+      roomHasMoreMap[roomId] = Boolean(hasMore);
+
+      if (filtered.length > 0) {
+        const last = filtered[filtered.length - 1];
+        scheduleRoomPreviewUpdate(roomId, last.image ? '📷 Foto' : last.text, last.time);
+      }
+
+      if (activeRoomId === roomId) {
+        renderMessages(true);
+      }
+    });
+
+    socket.on('older_messages', ({ roomId, messages, hasMore }) => {
+      if (!roomId || !Array.isArray(messages)) return;
+      const existing = roomMessagesCache[roomId] || [];
+      const existingIds = new Set(existing.map((m) => m.id));
+      const olderFiltered = messages.filter(
+        (m) => !existingIds.has(m.id) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
+      );
+      roomMessagesCache[roomId] = [...olderFiltered, ...existing];
+      roomHasMoreMap[roomId] = Boolean(hasMore);
+
+      if (activeRoomId === roomId) {
+        const box = document.getElementById('messagesContainer');
+        const prevHeight = box.scrollHeight;
+        const prevTop = box.scrollTop;
+        renderMessages(false);
+        const newHeight = box.scrollHeight;
+        box.scrollTop = prevTop + (newHeight - prevHeight);
+      }
+    });
+
+    socket.on('new_message', (msg) => {
+      if (!msg || !msg.id || !msg.roomId) return;
+      if (myProfile && msg.senderId !== myProfile.id && isUserBlocked(msg.senderId)) return;
+
+      if (!roomMessagesCache[msg.roomId]) roomMessagesCache[msg.roomId] = [];
+      if (!roomMessagesCache[msg.roomId].some((m) => m.id === msg.id)) {
+        roomMessagesCache[msg.roomId].push(msg);
+      }
+
+      scheduleRoomPreviewUpdate(msg.roomId, msg.image ? '📷 Foto' : msg.text, msg.time);
+
+      if (activeRoomId === msg.roomId) {
+        enqueueIncomingMessage(msg);
+      }
+      notifyApkNative(msg);
+    });
+  } catch (e) {
+    dot.style.background = '#ef4444';
+    label.innerText = 'Error Koneksi';
+  }
+}
+
+function notifyApkNative(msg) {
+  if ((myProfile && msg.senderId === myProfile.id) || isUserBlocked(msg.senderId)) return;
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.onNewMessage === 'function') {
+      window.AndroidBridge.onNewMessage(JSON.stringify(msg));
+    }
+  } catch (e) {}
+}
+
+function saveRooms() {
+  try { localStorage.setItem('jefrichat_rooms', JSON.stringify(rooms)); } catch (e) {}
+}
+
+function getRoomMessages(roomId) {
+  return roomMessagesCache[roomId] || [];
+}
+
+function updateRoomPreview(roomId, text, time) {
+  const r = rooms.find(x => x.id === roomId);
+  if (r) {
+    r.lastMsg = text;
+    r.lastTime = time;
+    rooms.sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+    saveRooms();
+    renderRoomList();
+  }
+}
+
+function scheduleRoomPreviewUpdate(roomId, text, time) {
+  const r = rooms.find(x => x.id === roomId);
+  if (!r) return;
+  r.lastMsg = text;
+  r.lastTime = time;
+  if (roomListTimer) return;
+  roomListTimer = setTimeout(() => {
+    roomListTimer = null;
+    rooms.sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+    saveRooms();
+    renderRoomList();
+  }, 180);
+}
+
+function setFilterTab(tab) {
+  filterTab = tab;
+  updateFilterTabStyles();
+  renderRoomList();
+}
+
+function renderRoomList() {
+  const box = document.getElementById('roomListBox');
+  const q = (document.getElementById('searchRoomInput').value || '').toLowerCase().trim();
+  box.innerHTML = '';
+
+  const filtered = rooms.filter(r => {
+    if (filterTab !== 'all' && r.type !== filterTab) return false;
+    if (q && !r.name.toLowerCase().includes(q) && !r.id.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    box.innerHTML = `<div style="color: var(--text-muted);" class="p-8 text-center text-xs">Tidak ada obrolan ditemukan.</div>`;
+    return;
+  }
+
+  filtered.forEach(r => {
+    const active = r.id === activeRoomId;
+    const peerId = getPeerIdFromRoom(r);
+    const blocked = peerId ? isUserBlocked(peerId) : false;
+
+    const item = document.createElement('div');
+    item.style.background = active ? 'var(--bg-hover)' : 'transparent';
+    item.className = 'px-3.5 py-3 rounded-2xl flex items-center gap-3 cursor-pointer transition-all duration-200 hover:brightness-110';
+    item.onmouseenter = () => { if (!active) item.style.background = 'var(--bg-elevated)'; };
+    item.onmouseleave = () => { if (!active) item.style.background = 'transparent'; };
+    item.onclick = () => openRoom(r.id);
+
+    const avatarBg = r.type === 'group'
+      ? 'background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;'
+      : 'background: var(--accent); color: var(--accent-contrast);';
+    const badge = r.type === 'group' ? '👥' : r.name.charAt(0).toUpperCase();
+    const timeStr = r.lastTime ? formatClock(r.lastTime) : '';
+
+    item.innerHTML = `
+      <div style="${avatarBg}" class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-base shrink-0 shadow">${badge}</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-sm truncate">${esc(r.name)}</span>
+          <span style="color: var(--text-muted);" class="text-[11px] shrink-0">${timeStr}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 mt-0.5">
+          <span style="color: var(--text-muted);" class="text-xs truncate">${blocked ? '🚫 Diblokir' : esc(r.lastMsg || 'Ketuk untuk mulai')}</span>
+          <span style="background: var(--bg-app); color: var(--text-muted);" class="text-[10px] font-mono px-2 py-0.5 rounded-lg shrink-0">${esc(r.id)}</span>
+        </div>
+      </div>
+    `;
+    box.appendChild(item);
+  });
+}
+
+function openRoom(roomId) {
+  activeRoomId = roomId;
+  const r = rooms.find(x => x.id === roomId);
+  if (!r) return;
+
+  if (window.innerWidth < 768) {
+    document.getElementById('leftPane').classList.add('hidden');
+    document.getElementById('rightPane').classList.remove('hidden');
+    document.getElementById('rightPane').classList.add('flex');
+  }
+
+  document.getElementById('welcomeScreen').classList.add('hidden');
+  document.getElementById('activeChatArea').classList.remove('hidden');
+
+  const av = document.getElementById('activeRoomAvatar');
+  if (r.type === 'group') {
+    av.style.background = 'linear-gradient(135deg, #6366f1, #8b5cf6)';
+    av.style.color = '#fff';
+    av.innerText = '👥';
+  } else {
+    av.style.background = 'var(--accent)';
+    av.style.color = 'var(--accent-contrast)';
+    av.innerText = r.name.charAt(0).toUpperCase();
+  }
+
+  document.getElementById('activeRoomName').innerText = r.name;
+  document.getElementById('activeRoomSub').innerText = r.type === 'group'
+    ? `Grup • ${r.id}`
+    : `Privat • ${r.id}`;
+
+  renderedMsgIds.clear();
+  incomingQueue = [];
+
+  cancelReply();
+  clearImageAttachment();
+  refreshBlockUIForActiveRoom();
+  renderRoomList();
+  renderMessages(true);
+
+  if (socket && socket.connected) {
+    socket.emit('join_room', { roomId, limit: INITIAL_MSG_BATCH });
+  }
+}
+
+function backToListMobile() {
+  activeRoomId = null;
+  renderedMsgIds.clear();
+  incomingQueue = [];
+  document.getElementById('rightPane').classList.add('hidden');
+  document.getElementById('rightPane').classList.remove('flex');
+  document.getElementById('leftPane').classList.remove('hidden');
+  renderRoomList();
+}
+
+function isNearBottom(el, threshold = 140) {
+  return (el.scrollHeight - el.scrollTop - el.clientHeight) <= threshold;
+}
+
+function buildMessageElement(msg, animate = false) {
+  const isMe = myProfile && msg.senderId === myProfile.id;
+  const row = document.createElement('div');
+  row.dataset.msgId = msg.id;
+  row.style.contentVisibility = 'auto';
+  row.style.containIntrinsicSize = 'auto 56px';
+  row.className = `${animate ? 'msg-animate ' : ''}flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = `max-w-[82%] sm:max-w-[68%] px-3.5 py-2 text-sm leading-relaxed ${isMe ? 'bubble-out' : 'bubble-in'}`;
+
+  let html = '';
+  if (!isMe) {
+    const actionLabel = isUserBlocked(msg.senderId) ? 'Diblokir' : 'Blokir';
+    html += `<div class="flex items-center justify-between gap-3 mb-1">
+      <span style="color: var(--accent);" class="text-[11px] font-bold">${esc(msg.senderName)} <span style="color: var(--text-muted);" class="font-normal text-[10px]">(${esc(msg.senderId)})</span></span>
+      <button type="button" onclick="event.stopPropagation(); blockUser('${esc(msg.senderId)}', '${esc(msg.senderName)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition">${actionLabel}</button>
+    </div>`;
+  }
+
+  if (msg.replyTo) {
+    html += `<div style="border-color: var(--accent);" class="mb-1.5 p-2 rounded-xl bg-black/25 border-l-4 text-xs">
+      <div style="color: var(--accent);" class="font-bold text-[11px]">${esc(msg.replyTo.senderName)}</div>
+      <div class="opacity-80 truncate">${esc(msg.replyTo.text)}</div>
+    </div>`;
+  }
+
+  if (msg.image) {
+    html += `<img src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5">`;
+  }
+
+  html += `<div class="flex flex-wrap items-end justify-end gap-2">
+    <span class="whitespace-pre-wrap break-words text-left flex-1 min-w-[60px]">${esc(msg.text || '')}</span>
+    <span class="text-[10px] opacity-65 shrink-0 flex items-center gap-1 select-none">
+      ${formatClock(msg.time)}
+      ${isMe ? '<span class="font-bold">✓✓</span>' : ''}
+    </span>
+  </div>`;
+
+  bubble.innerHTML = html;
+  bubble.ondblclick = () => setReply(msg);
+  row.appendChild(bubble);
+  return row;
+}
+
+function enqueueIncomingMessage(msg) {
+  if (!msg || !msg.id || renderedMsgIds.has(msg.id)) return;
+  incomingQueue.push(msg);
+  if (flushRafId) return;
+  flushRafId = requestAnimationFrame(() => {
+    flushRafId = null;
+    if (!activeRoomId || incomingQueue.length === 0) {
+      incomingQueue = [];
+      return;
+    }
+    const box = document.getElementById('messagesContainer');
+    const shouldStickBottom = isNearBottom(box);
+    const batch = incomingQueue.splice(0, incomingQueue.length);
+    const frag = document.createDocumentFragment();
+    const animateItems = batch.length <= 4;
+
+    batch.forEach(m => {
+      if (m.roomId !== activeRoomId || renderedMsgIds.has(m.id)) return;
+      renderedMsgIds.add(m.id);
+      frag.appendChild(buildMessageElement(m, animateItems));
+    });
+
+    box.appendChild(frag);
+
+    if (shouldStickBottom) {
+      box.scrollTop = box.scrollHeight;
+    }
+  });
+}
+
+function loadOlderMessagesFromTermux() {
+  if (!activeRoomId || !socket || !socket.connected) return;
+  const cached = getRoomMessages(activeRoomId);
+  const oldestTime = cached.length > 0 ? cached[0].time : Date.now();
+  socket.emit('join_room', {
+    roomId: activeRoomId,
+    limit: LOAD_MORE_STEP,
+    beforeTime: oldestTime
+  });
+}
+
+function renderMessages(scrollToBottom = true) {
+  const box = document.getElementById('messagesContainer');
+  const room = rooms.find(x => x.id === activeRoomId);
+  if (!room) return;
+
+  const allFiltered = getRoomMessages(activeRoomId).filter(
+    m => (myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId)
+  );
+
+  renderedMsgIds.clear();
+  const frag = document.createDocumentFragment();
+
+  const infoBanner = document.createElement('div');
+  infoBanner.style.background = 'var(--bg-elevated)';
+  infoBanner.style.color = 'var(--text-muted)';
+  infoBanner.style.borderColor = 'var(--border-subtle)';
+  infoBanner.className = 'max-w-md mx-auto my-2 px-3.5 py-2 rounded-2xl border text-[11px] text-center';
+  infoBanner.innerText = `Kode ruang: ${room.id} • Riwayat tersimpan di server Termux`;
+  frag.appendChild(infoBanner);
+
+  if (roomHasMoreMap[activeRoomId]) {
+    const loadMoreWrap = document.createElement('div');
+    loadMoreWrap.className = 'flex justify-center my-2';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.background = 'var(--bg-elevated)';
+    btn.style.color = 'var(--accent)';
+    btn.style.borderColor = 'var(--border-subtle)';
+    btn.className = 'px-3.5 py-1.5 rounded-xl border text-[11px] font-bold hover:opacity-90 transition';
+    btn.innerText = `↑ Muat ${LOAD_MORE_STEP} pesan lama dari Termux`;
+    btn.onclick = loadOlderMessagesFromTermux;
+    loadMoreWrap.appendChild(btn);
+    frag.appendChild(loadMoreWrap);
+  }
+
+  allFiltered.forEach(msg => {
+    renderedMsgIds.add(msg.id);
+    frag.appendChild(buildMessageElement(msg, false));
+  });
+
+  box.innerHTML = '';
+  box.appendChild(frag);
+
+  if (scrollToBottom) {
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+function setReply(msg) {
+  replyTarget = { id: msg.id, senderName: msg.senderName, text: msg.image ? '📷 Foto' : msg.text };
+  document.getElementById('replySenderName').innerText = replyTarget.senderName;
+  document.getElementById('replyPreviewText').innerText = replyTarget.text;
+  document.getElementById('replyBar').classList.remove('hidden');
+  document.getElementById('msgInput').focus();
+}
+
+function cancelReply() {
+  replyTarget = null;
+  document.getElementById('replyBar').classList.add('hidden');
+}
+
+function onSelectImage(e) {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 720;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      pendingImage = canvas.toDataURL('image/jpeg', 0.72);
+      document.getElementById('imgThumbPreview').src = pendingImage;
+      document.getElementById('imgNamePreview').innerText = f.name;
+      document.getElementById('imagePreviewBar').classList.remove('hidden');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(f);
+  e.target.value = '';
+}
+
+function clearImageAttachment() {
+  pendingImage = null;
+  document.getElementById('imagePreviewBar').classList.add('hidden');
+}
+
+function sendMessage() {
+  if (!activeRoomId || !myProfile) return;
+  const room = rooms.find(x => x.id === activeRoomId);
+  const peerId = getPeerIdFromRoom(room);
+  if (peerId && isUserBlocked(peerId)) return;
+
+  const inp = document.getElementById('msgInput');
+  const text = inp.value.trim();
+  if (!text && !pendingImage) return;
+
+  const msgObj = {
+    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    roomId: activeRoomId,
+    senderId: myProfile.id,
+    senderName: myProfile.name,
+    text: text,
+    image: pendingImage || null,
+    replyTo: replyTarget || null,
+    time: Date.now()
+  };
+
+  inp.value = '';
+  inp.style.height = 'auto';
+  cancelReply();
+  clearImageAttachment();
+
+  if (!roomMessagesCache[activeRoomId]) roomMessagesCache[activeRoomId] = [];
+  roomMessagesCache[activeRoomId].push(msgObj);
+  scheduleRoomPreviewUpdate(activeRoomId, msgObj.image ? '📷 Foto' : msgObj.text, msgObj.time);
+  enqueueIncomingMessage(msgObj);
+
+  const box = document.getElementById('messagesContainer');
+  if (box) box.scrollTop = box.scrollHeight;
+
+  if (socket && socket.connected) {
+    socket.emit('send_message', msgObj);
+  }
+}
+
+function openNewChatModal(mode) {
+  document.getElementById('newChatTitle').innerText = mode === 'group' ? '👥 Grup' : '💬 Chat Privat';
+  document.getElementById('privateForm').classList.toggle('hidden', mode !== 'private');
+  document.getElementById('groupForm').classList.toggle('hidden', mode !== 'group');
+  document.getElementById('modalMyIdText').innerText = myProfile ? myProfile.id : '---';
+  document.getElementById('newChatModal').classList.remove('hidden');
+}
+
+function startPrivateChat() {
+  const peerId = document.getElementById('targetPeerIdInput').value.trim().toUpperCase();
+  const peerName = document.getElementById('targetPeerNameInput').value.trim() || peerId;
+  if (!peerId) { alert('Masukkan ID teman.'); return; }
+  if (myProfile && peerId === myProfile.id) { alert('Itu ID kamu sendiri.'); return; }
+
+  const pairRoomId = 'PRV-' + [myProfile.id, peerId].sort().join('_');
+  let existing = rooms.find(r => r.id === pairRoomId);
+  if (!existing) {
+    existing = { id: pairRoomId, type: 'private', peerId: peerId, name: peerName, lastMsg: 'Obrolan dimulai', lastTime: Date.now() };
+    rooms.unshift(existing);
+    saveRooms();
+  }
+  document.getElementById('targetPeerIdInput').value = '';
+  document.getElementById('targetPeerNameInput').value = '';
+  closeModal('newChatModal');
+  openRoom(pairRoomId);
+}
+
+function generateCandidateGroupCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let randomPart = '';
+  if (window.crypto && window.crypto.getRandomValues) {
+    const arr = new Uint32Array(6);
+    window.crypto.getRandomValues(arr);
+    for (let i = 0; i < 6; i++) {
+      randomPart += chars[arr[i] % chars.length];
+    }
+  } else {
+    for (let i = 0; i < 6; i++) {
+      randomPart += chars[Math.floor(Math.random() * chars.length)];
+    }
+  }
+  const timeTag = Date.now().toString(36).slice(-2).toUpperCase();
+  return `GRP-${randomPart}${timeTag}`;
+}
+
+async function generateUniqueGroupCode(groupName) {
+  if (!socket || !socket.connected) {
+    return generateCandidateGroupCode();
+  }
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const candidateCode = generateCandidateGroupCode();
+    const res = await emitWithAck('claim_group', {
+      code: candidateCode,
+      name: groupName,
+      createdBy: myProfile ? myProfile.id : 'UNKNOWN'
+    });
+    if (res && res.ok) {
+      return candidateCode;
+    }
+  }
+
+  return generateCandidateGroupCode();
+}
+
+async function createOrJoinGroup() {
+  const gName = document.getElementById('groupNameInput').value.trim() || 'Grup Baru';
+  let gCode = document.getElementById('groupCodeInput').value.trim().toUpperCase();
+  const submitBtn = document.querySelector('#groupForm button[type="button"]');
+
+  if (!gCode) {
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Membuat kode unik...';
+    }
+    try {
+      gCode = await generateUniqueGroupCode(gName);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Masuk / Buat Grup';
+      }
+    }
+  } else if (socket && socket.connected) {
+    socket.emit('claim_group', {
+      code: gCode,
+      name: gName,
+      createdBy: myProfile ? myProfile.id : 'UNKNOWN'
+    });
+  }
+
+  let existing = rooms.find(r => r.id === gCode);
+  if (!existing) {
+    existing = { id: gCode, type: 'group', name: gName, lastMsg: 'Bergabung ke grup', lastTime: Date.now() };
+    rooms.unshift(existing);
+    saveRooms();
+  }
+  document.getElementById('groupNameInput').value = '';
+  document.getElementById('groupCodeInput').value = '';
+  closeModal('newChatModal');
+  openRoom(gCode);
+}
+
+function openRoomInfoModal() {
+  const r = rooms.find(x => x.id === activeRoomId);
+  if (!r) return;
+  document.getElementById('infoRoomTitle').innerText = r.name;
+  document.getElementById('infoRoomCode').innerText = r.id;
+  refreshBlockUIForActiveRoom();
+  document.getElementById('roomInfoModal').classList.remove('hidden');
+}
+
+function leaveCurrentRoom() {
+  if (!activeRoomId) return;
+  rooms = rooms.filter(r => r.id !== activeRoomId);
+  saveRooms();
+  closeModal('roomInfoModal');
+  if (window.innerWidth < 768) {
+    backToListMobile();
+  } else {
+    activeRoomId = null;
+    document.getElementById('activeChatArea').classList.add('hidden');
+    document.getElementById('welcomeScreen').classList.remove('hidden');
+    renderRoomList();
+  }
+}
+
+function shareInviteLink() {
+  const r = rooms.find(x => x.id === activeRoomId);
+  if (!r) return;
+  const base = location.href.split('?')[0];
+  const link = r.type === 'group'
+    ? `${base}?join=${encodeURIComponent(r.id)}&name=${encodeURIComponent(r.name)}`
+    : `${base}?chat=${encodeURIComponent(myProfile.id)}&name=${encodeURIComponent(myProfile.name)}`;
+  navigator.clipboard?.writeText(link);
+  alert(`Link disalin!\nKode: ${r.id}`);
+}
+
+function openProfileModal() {
+  if (!myProfile) return;
+  document.getElementById('profileNameInput').value = myProfile.name;
+  document.getElementById('profileIdDisplay').innerText = myProfile.id;
+  document.getElementById('profileModal').classList.remove('hidden');
+}
+
+function saveProfile() {
+  const n = document.getElementById('profileNameInput').value.trim();
+  if (n && myProfile) {
+    myProfile.name = n;
+    localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+    refreshMyProfileUI();
+    if (socket && socket.connected && myProfile.id) {
+      socket.emit('update_profile', { id: myProfile.id, name: n });
+    }
+  }
+  closeModal('profileModal');
+}
+
+function refreshMyProfileUI() {
+  if (!myProfile) return;
+  document.getElementById('myDisplayName').innerText = myProfile.name;
+  document.getElementById('myUserIdBadge').innerText = myProfile.id;
+  document.getElementById('myAvatar').innerText = myProfile.name.charAt(0).toUpperCase();
+}
+
+function copyMyId() {
+  if (!myProfile) return;
+  navigator.clipboard?.writeText(myProfile.id);
+  alert(`ID ${myProfile.id} disalin.`);
+}
+
+function saveServerUrl() {
+  const val = (document.getElementById('serverUrlInput').value || '').trim().replace(/\/+$/, '');
+  localStorage.setItem('jefrichat_server_url', val);
+  initRealtimeEngine();
+  alert('URL server Termux diperbarui.');
+}
+
+function openSettingsModal() {
+  const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
+  applyTheme(savedTheme);
+  const urlInput = document.getElementById('serverUrlInput');
+  if (urlInput) urlInput.value = getServerUrl();
+  updateBlockBadges();
+  renderBlockedList();
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function formatClock(ts) {
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function handleUrlInvite() {
+  if (!myProfile) return;
+  const params = new URLSearchParams(location.search);
+  const joinGrp = params.get('join');
+  const chatPeer = params.get('chat');
+  const invName = params.get('name');
+  if (joinGrp) {
+    const code = joinGrp.toUpperCase();
+    if (!rooms.some(r => r.id === code)) {
+      rooms.unshift({ id: code, type: 'group', name: invName || code, lastMsg: 'Bergabung via undangan', lastTime: Date.now() });
+      saveRooms();
+    }
+    openRoom(code);
+  } else if (chatPeer && chatPeer.toUpperCase() !== myProfile.id) {
+    const peerId = chatPeer.toUpperCase();
+    const pairRoomId = 'PRV-' + [myProfile.id, peerId].sort().join('_');
+    if (!rooms.some(r => r.id === pairRoomId)) {
+      rooms.unshift({ id: pairRoomId, type: 'private', peerId: peerId, name: invName || peerId, lastMsg: 'Terhubung', lastTime: Date.now() });
+      saveRooms();
+    }
+    openRoom(pairRoomId);
+  }
+}
+
+function dismissSplashScreen() {
+  const splash = document.getElementById('splashScreen');
+  if (!splash) return;
+  setTimeout(() => {
+    splash.style.opacity = '0';
+    splash.style.transform = 'scale(1.04)';
+    setTimeout(() => splash.classList.add('hidden'), 480);
+  }, 650);
+}
+
+window.onload = async function() {
+  const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
+  applyTheme(savedTheme);
+  await fetchLatestServerUrl();
+  initRealtimeEngine();
+  await ensureUniqueDeviceProfile();
+  refreshMyProfileUI();
+  updateBlockBadges();
+  renderRoomList();
+  handleUrlInvite();
+
+  const inp = document.getElementById('msgInput');
+  inp.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 112) + 'px';
+  });
+  inp.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  dismissSplashScreen();
+};
+</script>
+</body>
+</html>
