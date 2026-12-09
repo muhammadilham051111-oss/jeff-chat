@@ -52,7 +52,7 @@ html[data-theme="sunset"] {
   --bg-header: #24131a;
   --bg-elevated: #2e1922;
   --bg-hover: #3a202b;
-  --border-subtle: rgba(255, 150, 180, 0.1);
+  --border-subtle: rgba(255, 150, 180, 0.12);
   --text-main: #fff2f6;
   --text-muted: #bd94a2;
   --accent: #ff5e8a;
@@ -60,7 +60,24 @@ html[data-theme="sunset"] {
   --accent-contrast: #1e070e;
   --bubble-out: #7d223f;
   --bubble-in: #28151d;
-  --glow: rgba(255, 94, 138, 0.28);
+  --glow: rgba(255, 94, 138, 0.3);
+}
+
+html[data-theme="aurora"] {
+  --bg-app: #080b14;
+  --bg-panel: #0e1324;
+  --bg-header: #141b33;
+  --bg-elevated: #1b2442;
+  --bg-hover: #232f54;
+  --border-subtle: rgba(168, 130, 255, 0.14);
+  --text-main: #f5f3ff;
+  --text-muted: #9e96c9;
+  --accent: #a855f7;
+  --accent-soft: rgba(168, 85, 247, 0.18);
+  --accent-contrast: #140724;
+  --bubble-out: #5b21b6;
+  --bubble-in: #18203b;
+  --glow: rgba(168, 85, 247, 0.32);
 }
 
 * {
@@ -75,9 +92,12 @@ body {
   background-color: var(--bg-app);
   color: var(--text-main);
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
   transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
 }
 
+input, textarea { user-select: text; -webkit-user-select: text; }
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-thumb { background: rgba(143, 163, 176, 0.22); border-radius: 9999px; }
 
@@ -92,18 +112,19 @@ body {
 }
 
 .bubble-out {
-  background: linear-gradient(135deg, var(--bubble-out), color-mix(in srgb, var(--bubble-out) 82%, black));
+  background: linear-gradient(135deg, var(--bubble-out), color-mix(in srgb, var(--accent) 26%, var(--bubble-out)));
   color: var(--text-main);
-  border-radius: 16px 4px 16px 16px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px 5px 18px 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
 }
 
 .bubble-in {
   background: var(--bubble-in);
   color: var(--text-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 4px 16px 16px 16px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  border-radius: 5px 18px 18px 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
 }
 
 @keyframes msgPop {
@@ -173,7 +194,7 @@ body {
 
   <div class="text-center space-y-1.5 relative z-10">
     <div class="text-2xl font-extrabold tracking-tight text-white">JefriChat</div>
-    <div id="splashStatusText" class="text-xs font-medium text-[#8fa3b0] tracking-wide">Menghubungkan ke server Termux...</div>
+    <div id="splashStatusText" class="text-xs font-medium text-[#8fa3b0] tracking-wide">Menyiapkan ruang obrolan...</div>
   </div>
 
   <div class="mt-7 w-44 h-1.5 rounded-full bg-white/10 overflow-hidden relative z-10">
@@ -384,31 +405,25 @@ body {
       <button type="button" onclick="closeModal('settingsModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
     </div>
 
-    <!-- Termux Server URL -->
-    <div class="space-y-2">
-      <div class="text-xs font-bold uppercase tracking-wider opacity-70">URL Server Termux (Tunnel)</div>
-      <div class="flex gap-2">
-        <input type="text" id="serverUrlInput" placeholder="https://xxxx.trycloudflare.com" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-3 py-2 border rounded-xl text-xs focus:outline-none">
-        <button type="button" onclick="saveServerUrl()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3.5 py-2 rounded-xl text-xs font-bold transition">Simpan</button>
-      </div>
-      <div style="color: var(--text-muted);" class="text-[11px]">Isi URL publik tunnel (Cloudflare/ngrok) dari Termux agar bisa terhubung beda jaringan.</div>
-    </div>
-
     <!-- Theme Switcher -->
     <div class="space-y-2.5">
       <div class="text-xs font-bold uppercase tracking-wider opacity-70">Ubah Tema</div>
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="themeBtn-emerald" onclick="applyTheme('emerald')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5">
-          <span class="w-5 h-5 rounded-full bg-[#00c49a] inline-block"></span>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" id="themeBtn-emerald" onclick="applyTheme('emerald')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
+          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#008f72] to-[#00c49a] inline-block shadow"></span>
           <span class="text-xs font-bold">Emerald</span>
         </button>
-        <button type="button" id="themeBtn-midnight" onclick="applyTheme('midnight')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5">
-          <span class="w-5 h-5 rounded-full bg-[#5b8cff] inline-block"></span>
+        <button type="button" id="themeBtn-midnight" onclick="applyTheme('midnight')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
+          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#24459c] to-[#5b8cff] inline-block shadow"></span>
           <span class="text-xs font-bold">Midnight</span>
         </button>
-        <button type="button" id="themeBtn-sunset" onclick="applyTheme('sunset')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5">
-          <span class="w-5 h-5 rounded-full bg-[#ff5e8a] inline-block"></span>
+        <button type="button" id="themeBtn-sunset" onclick="applyTheme('sunset')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
+          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#9d174d] to-[#ff5e8a] inline-block shadow"></span>
           <span class="text-xs font-bold">Sunset</span>
+        </button>
+        <button type="button" id="themeBtn-aurora" onclick="applyTheme('aurora')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
+          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#6d28d9] to-[#a855f7] inline-block shadow"></span>
+          <span class="text-xs font-bold">Aurora</span>
         </button>
       </div>
     </div>
@@ -431,7 +446,7 @@ body {
 </div>
 
 <script>
-let DYNAMIC_TERMUX_URL = 'https://chairs-clinton-generation-welcome.trycloudflare.com';
+let ACTIVE_ENDPOINT_URL = '';
 
 async function fetchLatestServerUrl() {
   try {
@@ -439,15 +454,15 @@ async function fetchLatestServerUrl() {
     if (res.ok) {
       const data = await res.json();
       if (data && typeof data.url === 'string' && data.url.startsWith('http')) {
-        DYNAMIC_TERMUX_URL = data.url.trim().replace(/\/+$/, '');
+        ACTIVE_ENDPOINT_URL = data.url.trim().replace(/\/+$/, '');
       }
     }
   } catch (e) {}
-  return DYNAMIC_TERMUX_URL;
+  return ACTIVE_ENDPOINT_URL;
 }
 
 function getServerUrl() {
-  return DYNAMIC_TERMUX_URL.replace(/\/+$/, '');
+  return ACTIVE_ENDPOINT_URL.replace(/\/+$/, '');
 }
 
 function generateCandidateId() {
@@ -493,7 +508,7 @@ let replyTarget = null;
 let pendingImage = null;
 let socket = null;
 
-// Riwayat pesan dikelola langsung di memori sesi dari server Termux (tanpa membebani localStorage HP)
+// Riwayat pesan dikelola langsung di memori sesi dari server (tanpa membebani localStorage HP)
 const roomMessagesCache = {};
 const roomHasMoreMap = {};
 const INITIAL_MSG_BATCH = 60;
@@ -548,7 +563,7 @@ async function ensureUniqueDeviceProfile() {
     ? myProfile.name
     : 'User_' + Math.floor(100 + Math.random() * 899);
 
-  if (statusEl) statusEl.innerText = 'Membuat ID unik perangkat...';
+  if (statusEl) statusEl.innerText = 'Menyiapkan profil obrolan...';
 
   if (socket && socket.connected) {
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -569,11 +584,11 @@ async function ensureUniqueDeviceProfile() {
 }
 
 function applyTheme(themeName) {
-  const valid = ['emerald', 'midnight', 'sunset'].includes(themeName) ? themeName : 'emerald';
+  const valid = ['emerald', 'midnight', 'sunset', 'aurora'].includes(themeName) ? themeName : 'emerald';
   document.documentElement.setAttribute('data-theme', valid);
   localStorage.setItem('jefrichat_theme', valid);
 
-  ['emerald', 'midnight', 'sunset'].forEach(t => {
+  ['emerald', 'midnight', 'sunset', 'aurora'].forEach(t => {
     const btn = document.getElementById('themeBtn-' + t);
     if (!btn) return;
     if (t === valid) {
@@ -751,9 +766,9 @@ function initRealtimeEngine() {
     socket = null;
   }
 
-  if (!serverUrl || serverUrl.includes('GANTI-DENGAN-URL-TUNNEL-KAMU')) {
+  if (!serverUrl) {
     dot.style.background = '#f59e0b';
-    label.innerText = 'Atur URL Termux';
+    label.innerText = 'Menghubungkan';
     label.style.color = '#fbbf24';
     return;
   }
@@ -767,7 +782,7 @@ function initRealtimeEngine() {
 
     socket.on('connect', () => {
       dot.style.background = 'var(--accent)';
-      label.innerText = 'Termux Online';
+      label.innerText = 'Online';
       label.style.color = 'var(--accent)';
       if (myProfile && myProfile.id) {
         socket.emit('update_profile', { id: myProfile.id, name: myProfile.name });
@@ -1081,7 +1096,7 @@ function enqueueIncomingMessage(msg) {
   });
 }
 
-function loadOlderMessagesFromTermux() {
+function loadOlderMessagesFromServer() {
   if (!activeRoomId || !socket || !socket.connected) return;
   const cached = getRoomMessages(activeRoomId);
   const oldestTime = cached.length > 0 ? cached[0].time : Date.now();
@@ -1109,7 +1124,7 @@ function renderMessages(scrollToBottom = true) {
   infoBanner.style.color = 'var(--text-muted)';
   infoBanner.style.borderColor = 'var(--border-subtle)';
   infoBanner.className = 'max-w-md mx-auto my-2 px-3.5 py-2 rounded-2xl border text-[11px] text-center';
-  infoBanner.innerText = `Kode ruang: ${room.id} • Riwayat tersimpan di server Termux`;
+  infoBanner.innerText = `✨ ${room.type === 'group' ? 'Obrolan Grup' : 'Obrolan Privat'} • ${room.id}`;
   frag.appendChild(infoBanner);
 
   if (roomHasMoreMap[activeRoomId]) {
@@ -1121,8 +1136,8 @@ function renderMessages(scrollToBottom = true) {
     btn.style.color = 'var(--accent)';
     btn.style.borderColor = 'var(--border-subtle)';
     btn.className = 'px-3.5 py-1.5 rounded-xl border text-[11px] font-bold hover:opacity-90 transition';
-    btn.innerText = `↑ Muat ${LOAD_MORE_STEP} pesan lama dari Termux`;
-    btn.onclick = loadOlderMessagesFromTermux;
+    btn.innerText = `↑ Muat ${LOAD_MORE_STEP} pesan sebelumnya`;
+    btn.onclick = loadOlderMessagesFromServer;
     loadMoreWrap.appendChild(btn);
     frag.appendChild(loadMoreWrap);
   }
@@ -1392,18 +1407,9 @@ function copyMyId() {
   alert(`ID ${myProfile.id} disalin.`);
 }
 
-function saveServerUrl() {
-  const val = (document.getElementById('serverUrlInput').value || '').trim().replace(/\/+$/, '');
-  localStorage.setItem('jefrichat_server_url', val);
-  initRealtimeEngine();
-  alert('URL server Termux diperbarui.');
-}
-
 function openSettingsModal() {
   const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
   applyTheme(savedTheme);
-  const urlInput = document.getElementById('serverUrlInput');
-  if (urlInput) urlInput.value = getServerUrl();
   updateBlockBadges();
   renderBlockedList();
   document.getElementById('settingsModal').classList.remove('hidden');
