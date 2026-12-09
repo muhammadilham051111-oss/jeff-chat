@@ -1395,9 +1395,16 @@ function buildMessageElement(msg, animate = false) {
 
   if (msg.audio) {
     const durLabel = msg.audioDuration ? ` (${esc(msg.audioDuration)})` : '';
-    html += `<div class="mb-1.5 min-w-[190px] max-w-[260px]">
-      <audio controls preload="metadata" src="${msg.audio}" class="w-full h-9 rounded-xl"></audio>
-      <div class="text-[10px] opacity-75 mt-1">🎤 Voice Note${durLabel}</div>
+    const playableSrc = getPlayableAudioUrl(msg.audio, msg.audioMime);
+    const dlHref = playableSrc || msg.audio;
+    const dlExt = getAudioExtension(msg.audio, msg.audioMime);
+    html += `<div class="mb-1.5 min-w-[205px] max-w-[270px] space-y-1">
+      <audio controls preload="auto" playsinline src="${esc(playableSrc || msg.audio)}" onerror="handleAudioPlayError(this, '${esc(msg.id)}')" class="w-full h-9 rounded-xl"></audio>
+      <div class="flex items-center justify-between gap-2 text-[10px] opacity-80">
+        <span>🎤 Voice Note${durLabel}</span>
+        <a href="${esc(dlHref)}" download="voice-note-${esc(msg.id)}.${dlExt}" style="color: var(--accent);" class="font-bold underline">Simpan</a>
+      </div>
+      <div id="vnErr_${esc(msg.id)}" class="hidden text-[10px] text-rose-500">Audio tidak bisa diputar di perangkat ini.</div>
     </div>`;
   }
 
@@ -1553,6 +1560,52 @@ let vnStartTime = 0;
 let vnTimerInterval = null;
 let vnLastDurationSec = 0;
 
+
+const audioBlobUrlCache = {};
+
+function getAudioExtension(dataOrMime, explicitMime = '') {
+  const raw = String(explicitMime || dataOrMime || '').toLowerCase();
+  if (raw.includes('mp4') || raw.includes('m4a') || raw.includes('aac')) return 'm4a';
+  if (raw.includes('ogg') || raw.includes('opus')) return 'ogg';
+  if (raw.includes('wav')) return 'wav';
+  if (raw.includes('mpeg') || raw.includes('mp3')) return 'mp3';
+  return 'webm';
+}
+
+function getPlayableAudioUrl(dataUrl, explicitMime = '') {
+  if (!dataUrl) return '';
+  if (!dataUrl.startsWith('data:')) return dataUrl;
+  const cacheKey = dataUrl.slice(0, 64) + '_' + dataUrl.length;
+  if (audioBlobUrlCache[cacheKey]) return audioBlobUrlCache[cacheKey];
+
+  try {
+    const parts = dataUrl.split(',');
+    if (parts.length < 2) return dataUrl;
+    const header = parts[0];
+    const mimeMatch = header.match(/data:([^;]+)/i);
+    const mime = explicitMime || (mimeMatch ? mimeMatch[1] : 'audio/webm');
+    const binary = atob(parts[1]);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    audioBlobUrlCache[cacheKey] = url;
+    return url;
+  } catch (e) {
+    return dataUrl;
+  }
+}
+
+function handleAudioPlayError(audioEl, msgId) {
+  try {
+    const errEl = document.getElementById('vnErr_' + msgId);
+    if (errEl) errEl.classList.remove('hidden');
+  } catch (e) {}
+}
+
 function formatDuration(sec) {
   const s = Math.max(0, Math.floor(sec));
   const m = Math.floor(s / 60).toString().padStart(2, '0');
@@ -1623,7 +1676,7 @@ async function toggleVoiceRecording() {
       try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     };
 
-    mediaRecorderRef.start();
+    mediaRecorderRef.start(250);
     vnStartTime = Date.now();
     vnLastDurationSec = 0;
     document.getElementById('vnTimerText').innerText = '00:00';
@@ -1699,6 +1752,7 @@ function finishAndSendVoiceNote() {
         text: '',
         image: null,
         audio: audioDataUrl,
+        audioMime: blobType,
         audioDuration: durationLabel,
         replyTo: targetReply,
         time: Date.now()
@@ -1723,6 +1777,9 @@ function finishAndSendVoiceNote() {
   };
 
   try {
+    if (rec.state === 'recording' && typeof rec.requestData === 'function') {
+      rec.requestData();
+    }
     if (rec.state !== 'inactive') rec.stop();
   } catch (e) {}
 }
