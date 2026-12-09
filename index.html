@@ -218,6 +218,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     </div>
 
     <div class="flex items-center gap-1" style="color: var(--text-muted);">
+      <button type="button" onclick="openContactsModal()" title="Kontak Tersimpan" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">📇</button>
       <button type="button" onclick="openNewChatModal('private')" title="Chat Privat" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">💬</button>
       <button type="button" onclick="openNewChatModal('group')" title="Grup" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">👥</button>
       <button type="button" onclick="openSettingsModal()" title="Pengaturan" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">⚙️</button>
@@ -274,6 +275,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
       </div>
 
       <div class="flex items-center gap-1.5">
+        <button type="button" id="aliasPeerBtn" onclick="openAliasForActivePeer()" style="background: var(--bg-elevated);" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:opacity-85 transition">🏷️ Sebutan</button>
         <button type="button" id="blockPeerBtn" onclick="toggleBlockActivePeer()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold transition">Blokir</button>
         <button type="button" onclick="shareInviteLink()" style="background: var(--accent-soft); color: var(--accent);" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:opacity-85 transition">🔗 Undang</button>
         <button type="button" onclick="openRoomInfoModal()" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center text-sm">⋮</button>
@@ -329,14 +331,24 @@ input, textarea { user-select: text; -webkit-user-select: text; }
           <button type="button" onclick="copyMyId()" style="background: var(--bg-hover);" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold">Salin</button>
         </div>
       </div>
+      <div id="quickSavedContactsWrap" class="hidden space-y-1.5">
+        <label style="color: var(--text-muted);" class="block text-[11px]">Kontak Tersimpan</label>
+        <select id="quickSavedContactSelect" onchange="onPickSavedContact()" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3 py-2 border rounded-xl text-xs focus:outline-none">
+          <option value="">-- Pilih kontak tersimpan --</option>
+        </select>
+      </div>
       <div>
         <label style="color: var(--text-muted);" class="block text-xs mb-1">ID Teman</label>
         <input type="text" id="targetPeerIdInput" placeholder="Contoh: JFR-AB1234" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm uppercase focus:outline-none">
       </div>
       <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Kontak (Opsional)</label>
-        <input type="text" id="targetPeerNameInput" placeholder="Nama teman..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Sebutan (Opsional)</label>
+        <input type="text" id="targetPeerNameInput" placeholder="Nama panggilan / sebutan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
       </div>
+      <label class="flex items-center gap-2 text-xs cursor-pointer select-none" style="color: var(--text-muted);">
+        <input type="checkbox" id="saveNewContactCheckbox" checked class="rounded accent-[var(--accent)]">
+        <span>Simpan ke daftar kontak</span>
+      </label>
       <button type="button" onclick="startPrivateChat()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-95 transition">Mulai Chat</button>
     </div>
 
@@ -391,6 +403,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
       </div>
     </div>
     <div class="space-y-2">
+      <button type="button" id="infoAliasBtn" onclick="openAliasForActivePeer()" style="background: var(--bg-elevated);" class="hidden w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-90 transition">🏷️ Ubah Nama Sebutan</button>
       <button type="button" id="infoBlockBtn" onclick="toggleBlockFromInfo()" class="hidden w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-xs rounded-2xl transition">Blokir Pengguna</button>
       <button type="button" onclick="leaveCurrentRoom()" class="w-full py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs rounded-2xl transition">Keluar dari Obrolan</button>
     </div>
@@ -441,6 +454,51 @@ input, textarea { user-select: text; -webkit-user-select: text; }
       </div>
 
       <div id="blockedListContainer" class="space-y-2 pt-1"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Saved Contacts Modal -->
+<div id="contactsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl max-h-[88vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base">📇 Kontak Tersimpan</h3>
+      <button type="button" onclick="closeModal('contactsModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+
+    <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3.5 rounded-2xl border space-y-2.5">
+      <div class="text-xs font-bold">Simpan Kontak Baru</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input type="text" id="saveContactIdInput" placeholder="ID Teman (JFR-...)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="px-3 py-2 border rounded-xl text-xs uppercase focus:outline-none">
+        <input type="text" id="saveContactAliasInput" placeholder="Nama sebutan (cth: Sayang, Bro)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="px-3 py-2 border rounded-xl text-xs focus:outline-none">
+      </div>
+      <button type="button" onclick="saveContactFromModal()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2 rounded-xl text-xs font-bold hover:opacity-95 transition">Simpan Kontak</button>
+    </div>
+
+    <div id="contactsListContainer" class="space-y-2"></div>
+  </div>
+</div>
+
+<!-- Alias / Nickname Modal -->
+<div id="aliasModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base">✏️ Atur Nama Sebutan</h3>
+      <button type="button" onclick="closeModal('aliasModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">ID Pengguna</label>
+        <div id="aliasTargetIdDisplay" style="background: var(--bg-elevated); color: var(--accent);" class="px-3.5 py-2.5 rounded-2xl text-xs font-mono font-bold">---</div>
+      </div>
+      <div>
+        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Sebutan (Panggilan Kamu)</label>
+        <input type="text" id="aliasNameInput" placeholder="Contoh: Kakak, Bestie, Partner..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="saveAliasForTarget()" style="background: var(--accent); color: var(--accent-contrast);" class="flex-1 py-2.5 font-bold text-xs rounded-2xl">Simpan Sebutan</button>
+        <button type="button" onclick="clearAliasForTarget()" style="background: var(--bg-elevated);" class="px-3.5 py-2.5 font-semibold text-xs rounded-2xl">Hapus</button>
+      </div>
     </div>
   </div>
 </div>
@@ -631,6 +689,243 @@ function isUserBlocked(userId) {
   return blockedUsers.some(u => u.id.toUpperCase() === String(userId).toUpperCase());
 }
 
+
+let savedContacts = [];
+try { savedContacts = JSON.parse(localStorage.getItem('jefrichat_contacts') || '[]'); } catch (e) { savedContacts = []; }
+
+let editingAliasTargetId = null;
+
+function saveContactsStorage() {
+  try { localStorage.setItem('jefrichat_contacts', JSON.stringify(savedContacts)); } catch (e) {}
+}
+
+function getContactAlias(userId) {
+  if (!userId) return '';
+  const clean = String(userId).trim().toUpperCase();
+  const found = savedContacts.find(c => String(c.id || '').toUpperCase() === clean);
+  return found && found.alias ? String(found.alias).trim() : '';
+}
+
+function upsertContact(userId, alias, originalName) {
+  const cleanId = String(userId || '').trim().toUpperCase();
+  if (!cleanId || (myProfile && cleanId === myProfile.id)) return;
+  const cleanAlias = String(alias || '').trim();
+  const idx = savedContacts.findIndex(c => String(c.id || '').toUpperCase() === cleanId);
+
+  if (idx >= 0) {
+    if (cleanAlias) savedContacts[idx].alias = cleanAlias;
+    if (originalName) savedContacts[idx].originalName = originalName;
+    savedContacts[idx].updatedAt = Date.now();
+  } else {
+    savedContacts.unshift({
+      id: cleanId,
+      alias: cleanAlias || originalName || cleanId,
+      originalName: originalName || cleanId,
+      updatedAt: Date.now()
+    });
+  }
+  saveContactsStorage();
+
+  // Sync display name in existing private room & active header
+  const pairId = myProfile ? 'PRV-' + [myProfile.id, cleanId].sort().join('_') : null;
+  rooms.forEach(r => {
+    const rPeer = getPeerIdFromRoom(r);
+    if ((pairId && r.id === pairId) || (rPeer && rPeer === cleanId)) {
+      if (cleanAlias) {
+        r.name = cleanAlias;
+      }
+    }
+  });
+  saveRooms();
+  renderRoomList();
+
+  if (activeRoomId) {
+    const activeR = rooms.find(x => x.id === activeRoomId);
+    if (activeR && getPeerIdFromRoom(activeR) === cleanId) {
+      document.getElementById('activeRoomName').innerText = activeR.name;
+      if (activeR.type === 'private') {
+        document.getElementById('activeRoomAvatar').innerText = activeR.name.charAt(0).toUpperCase();
+      }
+      renderMessages(false);
+    }
+  }
+}
+
+function deleteSavedContact(userId) {
+  const cleanId = String(userId || '').trim().toUpperCase();
+  savedContacts = savedContacts.filter(c => String(c.id || '').toUpperCase() !== cleanId);
+  saveContactsStorage();
+  renderContactsList();
+}
+
+function openContactsModal(prefillId = '', prefillAlias = '') {
+  document.getElementById('saveContactIdInput').value = prefillId || '';
+  document.getElementById('saveContactAliasInput').value = prefillAlias || '';
+  renderContactsList();
+  document.getElementById('contactsModal').classList.remove('hidden');
+}
+
+function saveContactFromModal() {
+  const idVal = (document.getElementById('saveContactIdInput').value || '').trim().toUpperCase();
+  const aliasVal = (document.getElementById('saveContactAliasInput').value || '').trim();
+  if (!idVal) {
+    alert('Masukkan ID teman terlebih dahulu.');
+    return;
+  }
+  if (myProfile && idVal === myProfile.id) {
+    alert('Tidak bisa menyimpan ID sendiri sebagai kontak.');
+    return;
+  }
+  upsertContact(idVal, aliasVal || idVal, idVal);
+  document.getElementById('saveContactIdInput').value = '';
+  document.getElementById('saveContactAliasInput').value = '';
+  renderContactsList();
+}
+
+function chatWithSavedContact(userId, alias) {
+  const cleanId = String(userId || '').trim().toUpperCase();
+  if (!cleanId || !myProfile) return;
+  const pairRoomId = 'PRV-' + [myProfile.id, cleanId].sort().join('_');
+  let existing = rooms.find(r => r.id === pairRoomId);
+  const displayName = alias || getContactAlias(cleanId) || cleanId;
+  if (!existing) {
+    existing = {
+      id: pairRoomId,
+      type: 'private',
+      peerId: cleanId,
+      name: displayName,
+      lastMsg: 'Obrolan dimulai',
+      lastTime: Date.now()
+    };
+    rooms.unshift(existing);
+  } else {
+    existing.name = displayName;
+  }
+  saveRooms();
+  renderRoomList();
+  closeModal('contactsModal');
+  openRoom(pairRoomId);
+}
+
+function renderContactsList() {
+  const box = document.getElementById('contactsListContainer');
+  if (!box) return;
+  box.innerHTML = '';
+
+  if (savedContacts.length === 0) {
+    box.innerHTML = `<div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-4 rounded-2xl text-center text-xs">Belum ada kontak yang disimpan.</div>`;
+    return;
+  }
+
+  savedContacts.forEach(c => {
+    const row = document.createElement('div');
+    row.style.background = 'var(--bg-elevated)';
+    row.style.borderColor = 'var(--border-subtle)';
+    row.className = 'p-3 rounded-2xl border flex items-center justify-between gap-2';
+    row.innerHTML = `
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-bold truncate">${esc(c.alias || c.id)}</div>
+        <div style="color: var(--text-muted);" class="text-[11px] font-mono truncate">${esc(c.id)}</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="chatWithSavedContact('${esc(c.id)}', '${esc(c.alias || c.id)}')" style="background: var(--accent); color: var(--accent-contrast);" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold">Chat</button>
+        <button type="button" onclick="openAliasModalForId('${esc(c.id)}', '${esc(c.alias || '')}')" style="background: var(--bg-hover);" class="px-2 py-1.5 rounded-xl text-[11px] font-semibold">🏷️</button>
+        <button type="button" onclick="deleteSavedContact('${esc(c.id)}')" class="px-2 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-[11px] font-bold">✕</button>
+      </div>
+    `;
+    box.appendChild(row);
+  });
+}
+
+function openAliasModalForId(userId, currentAlias = '') {
+  const cleanId = String(userId || '').trim().toUpperCase();
+  if (!cleanId) return;
+  editingAliasTargetId = cleanId;
+  document.getElementById('aliasTargetIdDisplay').innerText = cleanId;
+  document.getElementById('aliasNameInput').value = currentAlias || getContactAlias(cleanId) || '';
+  document.getElementById('aliasModal').classList.remove('hidden');
+}
+
+function openAliasForActivePeer() {
+  const room = rooms.find(x => x.id === activeRoomId);
+  const peerId = getPeerIdFromRoom(room);
+  if (!peerId) return;
+  openAliasModalForId(peerId, getContactAlias(peerId) || room.name || '');
+}
+
+function saveAliasForTarget() {
+  if (!editingAliasTargetId) return;
+  const val = (document.getElementById('aliasNameInput').value || '').trim();
+  if (!val) {
+    alert('Masukkan nama sebutan terlebih dahulu.');
+    return;
+  }
+  upsertContact(editingAliasTargetId, val, editingAliasTargetId);
+  closeModal('aliasModal');
+  editingAliasTargetId = null;
+}
+
+function clearAliasForTarget() {
+  if (!editingAliasTargetId) return;
+  const cleanId = editingAliasTargetId;
+  savedContacts = savedContacts.filter(c => String(c.id || '').toUpperCase() !== cleanId);
+  saveContactsStorage();
+
+  const pairId = myProfile ? 'PRV-' + [myProfile.id, cleanId].sort().join('_') : null;
+  rooms.forEach(r => {
+    const rPeer = getPeerIdFromRoom(r);
+    if ((pairId && r.id === pairId) || (rPeer && rPeer === cleanId)) {
+      r.name = cleanId;
+    }
+  });
+  saveRooms();
+  renderRoomList();
+  renderContactsList();
+
+  if (activeRoomId) {
+    const activeR = rooms.find(x => x.id === activeRoomId);
+    if (activeR && getPeerIdFromRoom(activeR) === cleanId) {
+      document.getElementById('activeRoomName').innerText = activeR.name;
+      if (activeR.type === 'private') {
+        document.getElementById('activeRoomAvatar').innerText = activeR.name.charAt(0).toUpperCase();
+      }
+      renderMessages(false);
+    }
+  }
+
+  closeModal('aliasModal');
+  editingAliasTargetId = null;
+}
+
+function refreshSavedContactsDropdown() {
+  const wrap = document.getElementById('quickSavedContactsWrap');
+  const sel = document.getElementById('quickSavedContactSelect');
+  if (!wrap || !sel) return;
+  if (savedContacts.length === 0) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  sel.innerHTML = '<option value="">-- Pilih kontak tersimpan --</option>';
+  savedContacts.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.dataset.alias = c.alias || c.id;
+    opt.textContent = `${c.alias || c.id} (${c.id})`;
+    sel.appendChild(opt);
+  });
+}
+
+function onPickSavedContact() {
+  const sel = document.getElementById('quickSavedContactSelect');
+  if (!sel || !sel.value) return;
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById('targetPeerIdInput').value = sel.value;
+  if (opt && opt.dataset.alias) {
+    document.getElementById('targetPeerNameInput').value = opt.dataset.alias;
+  }
+}
+
 function getPeerIdFromRoom(room) {
   if (!room || room.type !== 'private') return null;
   if (room.peerId) return room.peerId.toUpperCase();
@@ -695,7 +990,11 @@ function refreshBlockUIForActiveRoom() {
   const composer = document.getElementById('chatComposer');
   const notice = document.getElementById('blockedNoticeBar');
 
+  const aliasTopBtn = document.getElementById('aliasPeerBtn');
+  const aliasInfoBtn = document.getElementById('infoAliasBtn');
   if (!peerId) {
+    if (aliasTopBtn) aliasTopBtn.classList.add('hidden');
+    if (aliasInfoBtn) aliasInfoBtn.classList.add('hidden');
     topBtn.classList.add('hidden');
     infoBtn.classList.add('hidden');
     composer.classList.remove('hidden');
@@ -704,6 +1003,8 @@ function refreshBlockUIForActiveRoom() {
   }
 
   const blocked = isUserBlocked(peerId);
+  if (aliasTopBtn) aliasTopBtn.classList.remove('hidden');
+  if (aliasInfoBtn) aliasInfoBtn.classList.remove('hidden');
   topBtn.classList.remove('hidden');
   infoBtn.classList.remove('hidden');
 
@@ -853,11 +1154,13 @@ function initRealtimeEngine() {
         String(msg.roomId).startsWith('PRV-');
 
       if (isIncomingPrivate && !rooms.some(r => r.id === msg.roomId)) {
+        const senderCleanId = String(msg.senderId).toUpperCase();
+        const savedAlias = getContactAlias(senderCleanId);
         rooms.unshift({
           id: msg.roomId,
           type: 'private',
-          peerId: String(msg.senderId).toUpperCase(),
-          name: msg.senderName || String(msg.senderId).toUpperCase(),
+          peerId: senderCleanId,
+          name: savedAlias || msg.senderName || senderCleanId,
           lastMsg: msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai'),
           lastTime: msg.time || Date.now()
         });
@@ -1057,9 +1360,14 @@ function buildMessageElement(msg, animate = false) {
   let html = '';
   if (!isMe) {
     const actionLabel = isUserBlocked(msg.senderId) ? 'Diblokir' : 'Blokir';
-    html += `<div class="flex items-center justify-between gap-3 mb-1">
-      <span style="color: var(--accent);" class="text-[11px] font-bold">${esc(msg.senderName)} <span style="color: var(--text-muted);" class="font-normal text-[10px]">(${esc(msg.senderId)})</span></span>
-      <button type="button" onclick="event.stopPropagation(); blockUser('${esc(msg.senderId)}', '${esc(msg.senderName)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition">${actionLabel}</button>
+    const customAlias = getContactAlias(msg.senderId);
+    const shownSenderName = customAlias || msg.senderName;
+    html += `<div class="flex items-center justify-between gap-2 mb-1">
+      <span style="color: var(--accent);" class="text-[11px] font-bold truncate">${esc(shownSenderName)} <span style="color: var(--text-muted);" class="font-normal text-[10px]">(${esc(msg.senderId)})</span></span>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="event.stopPropagation(); openAliasModalForId('${esc(msg.senderId)}', '${esc(customAlias || msg.senderName)}')" style="background: var(--bg-elevated);" class="text-[10px] px-1.5 py-0.5 rounded opacity-85 hover:opacity-100 transition">🏷️</button>
+        <button type="button" onclick="event.stopPropagation(); blockUser('${esc(msg.senderId)}', '${esc(shownSenderName)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition">${actionLabel}</button>
+      </div>
     </div>`;
   }
 
@@ -1264,22 +1572,31 @@ function openNewChatModal(mode) {
   document.getElementById('privateForm').classList.toggle('hidden', mode !== 'private');
   document.getElementById('groupForm').classList.toggle('hidden', mode !== 'group');
   document.getElementById('modalMyIdText').innerText = myProfile ? myProfile.id : '---';
+  if (mode === 'private') refreshSavedContactsDropdown();
   document.getElementById('newChatModal').classList.remove('hidden');
 }
 
 function startPrivateChat() {
   const peerId = document.getElementById('targetPeerIdInput').value.trim().toUpperCase();
-  const peerName = document.getElementById('targetPeerNameInput').value.trim() || peerId;
+  const typedAlias = document.getElementById('targetPeerNameInput').value.trim();
+  const shouldSave = document.getElementById('saveNewContactCheckbox')?.checked;
   if (!peerId) { alert('Masukkan ID teman.'); return; }
   if (myProfile && peerId === myProfile.id) { alert('Itu ID kamu sendiri.'); return; }
 
+  if (shouldSave || typedAlias) {
+    upsertContact(peerId, typedAlias || getContactAlias(peerId) || peerId, peerId);
+  }
+
+  const resolvedName = typedAlias || getContactAlias(peerId) || peerId;
   const pairRoomId = 'PRV-' + [myProfile.id, peerId].sort().join('_');
   let existing = rooms.find(r => r.id === pairRoomId);
   if (!existing) {
-    existing = { id: pairRoomId, type: 'private', peerId: peerId, name: peerName, lastMsg: 'Obrolan dimulai', lastTime: Date.now() };
+    existing = { id: pairRoomId, type: 'private', peerId: peerId, name: resolvedName, lastMsg: 'Obrolan dimulai', lastTime: Date.now() };
     rooms.unshift(existing);
-    saveRooms();
+  } else if (typedAlias) {
+    existing.name = typedAlias;
   }
+  saveRooms();
   document.getElementById('targetPeerIdInput').value = '';
   document.getElementById('targetPeerNameInput').value = '';
   closeModal('newChatModal');
