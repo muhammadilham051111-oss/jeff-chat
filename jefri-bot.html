@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Jefri Bot AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box} body{font-family:'Plus+Jakarta+Sans',sans-serif;margin:0;padding:0}
+::-webkit-scrollbar{width:5px;height:5px} ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.25);border-radius:9999px}
+.prose-chat pre{background:#020617;border:1px solid #1e293b;border-radius:.75rem;margin:.75rem 0;overflow:hidden}
+.prose-chat pre code{display:block;padding:.85rem;overflow-x:auto;font-size:.8rem;line-height:1.5}
+.prose-chat p{margin-bottom:.5rem} .prose-chat ul{list-style:disc;padding-left:1.25rem;margin-bottom:.5rem} .prose-chat ol{list-style:decimal;padding-left:1.25rem;margin-bottom:.5rem}
+.prose-chat code:not(pre code){background:rgba(99,102,241,.2);color:#c7d2fe;padding:.1rem .35rem;border-radius:.3rem;font-size:.85em}
+#qr-reader video{border-radius:12px!important}
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-dvh flex overflow-hidden select-none">
+
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 border-r border-slate-800 flex flex-col transition-transform duration-200 -translate-x-full md:translate-x-0 md:static">
+<div class="p-4 border-b border-slate-800 flex items-center justify-between">
+<div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white shadow-lg">J</div><div><div class="font-bold text-sm text-white">Jefri Bot AI</div><div class="text-[11px] text-emerald-400 font-medium">Aktif • Tanpa Batas</div></div></div>
+<button type="button" onclick="toggleSidebar()" class="md:hidden p-1.5 text-slate-400 bg-slate-800 rounded-lg">✕</button></div>
+<div class="p-3 space-y-2">
+<button type="button" onclick="backToJefriChat()" class="w-full py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5">← Kembali ke JefriChat</button>
+<button type="button" onclick="playPop();newChat()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl">+ Obrolan Baru</button>
+<button type="button" onclick="toggleSfx()" class="w-full py-2 px-3 bg-slate-800 text-slate-200 text-xs rounded-xl flex items-center justify-between border border-slate-700"><span>🎧 Efek Suara ASMR</span><span id="sfxStatusText" class="text-emerald-400 font-bold">ON</span></button></div>
+<div id="sessionList" class="flex-1 overflow-y-auto px-3 space-y-1.5"></div>
+<div class="p-3 border-t border-slate-800 space-y-2">
+<button type="button" onclick="playChime();openDonateModal()" class="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-semibold rounded-xl">💖 Traktir / Donasi</button>
+<div class="text-[10px] text-slate-500 text-center">Jefri Bot Engine v8.3</div></div>
+</aside>
+
+<main class="flex-1 flex flex-col h-full bg-slate-950 relative min-w-0">
+<header class="h-14 border-b border-slate-800 bg-slate-900/80 px-3 sm:px-4 flex items-center justify-between shrink-0 z-10">
+<div class="flex items-center gap-2">
+<button type="button" onclick="backToJefriChat()" title="Kembali ke JefriChat" class="px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold rounded-lg flex items-center gap-1">← <span class="hidden sm:inline">JefriChat</span></button>
+<button type="button" onclick="toggleSidebar()" class="md:hidden p-2 text-slate-300 bg-slate-800 rounded-lg">☰</button>
+<div class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-lg border border-slate-700 text-xs font-medium">⚡ <span class="truncate max-w-[115px] sm:max-w-none">Jefri Flash ASMR</span></div>
+</div>
+<div class="flex items-center gap-2">
+<button type="button" onclick="openPassModal()" class="px-2.5 py-1.5 bg-slate-800 text-indigo-300 border border-slate-700 text-xs rounded-lg">🔑 <span class="hidden sm:inline">Password</span></button>
+<button type="button" onclick="toggleSfx()" id="sfxHeaderBtn" class="p-1.5 bg-slate-800 text-emerald-400 border border-slate-700 text-xs rounded-lg">🔊</button>
+<button type="button" onclick="openDonateModal()" class="sm:hidden px-2.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] rounded-lg">💖 Donasi</button>
+<span id="statusBadge" class="px-2.5 py-1 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Siap</span></div>
+</header>
+
+<div id="messagesBox" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-5 select-text">
+<div id="emptyState" class="max-w-xl mx-auto text-center py-8 sm:py-12 space-y-5">
+<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 mx-auto flex items-center justify-center text-2xl font-bold text-white shadow-xl">J</div>
+<div class="space-y-1.5"><h2 class="text-xl sm:text-2xl font-bold text-white">Halo, saya Jefri Bot!</h2><p class="text-xs sm:text-sm text-slate-400">Dilengkapi efek suara ASMR lembut saat mengetik & mengobrol agar tidak kesepian.</p></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left pt-2">
+<button type="button" onclick="quickPrompt('Buatkan aplikasi kalkulator web lengkap dalam satu file HTML siap unduh')" class="p-3.5 bg-slate-900 border border-slate-800 rounded-xl text-left space-y-1"><div class="text-xs font-semibold text-indigo-400">📄 Buat File Siap Unduh</div><div class="text-[11px] text-slate-400">Buat kode HTML, Python, CSV, atau teks lalu unduh langsung.</div></button>
+<button type="button" onclick="openDonateModal()" class="p-3.5 bg-slate-900 border border-slate-800 rounded-xl text-left space-y-1"><div class="text-xs font-semibold text-amber-400">💖 Traktir & Dukung Kami</div><div class="text-[11px] text-slate-400">Dukung via Trakteer (teer.id/cadangan_akum).</div></button></div>
+</div></div>
+
+<div id="attachBar" class="hidden px-3 sm:px-5 pt-2"><div class="max-w-3xl mx-auto bg-slate-900 border border-slate-700 rounded-xl p-2 flex items-center justify-between gap-2"><div id="attachInfo" class="flex items-center gap-2.5 overflow-hidden text-xs"></div><button type="button" onclick="removeAttachment()" class="p-1.5 text-slate-400">✕</button></div></div>
+
+<div class="p-3 sm:p-4 bg-slate-900/70 border-t border-slate-800 shrink-0">
+<div class="max-w-3xl mx-auto bg-slate-900 border border-slate-700/80 focus-within:border-indigo-500 rounded-2xl p-2 shadow-lg">
+<textarea id="promptInput" rows="1" placeholder="Ketik pesan di sini..." class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-sm px-2 py-1 focus:outline-none resize-none max-h-32"></textarea>
+<div class="flex items-center justify-between pt-1.5 mt-1 border-t border-slate-800/80 px-1">
+<div class="flex items-center gap-1"><input type="file" id="filePicker" class="hidden" onchange="onFilePicked(event)"><button type="button" onclick="document.getElementById('filePicker').click()" class="p-2 text-slate-400 hover:text-white rounded-xl text-sm">📎</button><button type="button" onclick="openDonateModal()" class="p-2 text-amber-400 rounded-xl text-sm">💖 <span class="hidden sm:inline text-xs">Donasi</span></button></div>
+<button type="button" onclick="handleSend()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl">Kirim ➔</button></div></div></div>
+</main>
+
+<div id="passModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl text-center relative max-h-[90vh] overflow-y-auto">
+<button type="button" id="closePassBtn" onclick="closePassModal();stopQRScan()" class="absolute top-3.5 right-3.5 text-slate-400 p-1">✕</button>
+<div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 mx-auto flex items-center justify-center text-2xl">🔐</div>
+<div class="space-y-1"><h3 class="font-bold text-base text-white">Masuk Jefri Bot</h3><p class="text-xs text-slate-400">Scan QR pelanggan atau masukkan kode manual.</p></div>
+<div id="qrScanArea" class="hidden space-y-2"><div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-700"></div><p id="qrStatus" class="text-[11px] text-slate-400">Arahkan kamera ke QR Code...</p><button type="button" onclick="stopQRScan()" class="w-full py-2 bg-rose-600/20 text-rose-300 border border-rose-500/30 text-xs font-semibold rounded-xl">Batalkan Scan</button></div>
+<div class="space-y-2.5 text-left">
+<input type="password" id="passInput" placeholder="Masukkan password di sini..." class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none">
+<p id="passError" class="hidden text-[11px] text-rose-400">Password tidak boleh kosong!</p>
+<p id="qr-result" class="hidden text-[11px] text-emerald-400 text-center font-medium"></p>
+<div class="text-[11px] text-slate-400 text-center pt-1">Belum punya password? <a href="https://wa.me/6287882787725" target="_blank" class="text-emerald-400 font-semibold">Chat WhatsApp ↗</a></div></div>
+<div class="space-y-2 pt-1">
+<button type="button" onclick="openScanQR()" class="w-full py-3 bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-bold rounded-xl shadow-lg">📷 Scan QR Code Pelanggan</button>
+<label class="block w-full py-2.5 bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer">🖼️ Upload Foto QR<input type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(event)"></label>
+<button type="button" onclick="savePassword()" class="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl">Simpan & Aktifkan</button>
+<p class="text-[10px] text-slate-500 text-center">QR berisi kode akses, otomatis terisi & langsung login.</p></div>
+</div></div>
+
+<div id="donateModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl text-center relative">
+<button type="button" onclick="closeDonateModal()" class="absolute top-3.5 right-3.5 text-slate-400 p-1">✕</button>
+<div class="w-16 h-16 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 mx-auto flex items-center justify-center text-3xl">💖</div>
+<div class="space-y-1"><h3 class="font-bold text-base text-white">Dukung Jefri Bot</h3><p class="text-xs text-slate-400">Makasih udah mau traktir! Dukungan lo bikin Jefri Bot tetep hidup.</p></div>
+<div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-2"><div class="text-2xl">☕</div><div class="text-xs font-semibold text-white">Traktir via Trakteer</div><div class="text-[11px] text-slate-400">Bisa via QRIS, E-Wallet, Transfer Bank.</div></div>
+<div class="space-y-2"><a href="https://teer.id/cadangan_akum" target="_blank" class="block w-full py-3 bg-gradient-to-r from-red-600 to-rose-600 text-white text-xs font-bold rounded-xl">☕ Traktir via Trakteer (teer.id/cadangan_akum)</a><button type="button" onclick="closeDonateModal()" class="w-full py-2 bg-slate-800 text-slate-300 text-xs rounded-xl">Tutup</button></div>
+</div></div>
+
+<div id="fileModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3"><div class="bg-slate-900 border border-slate-700 w-full max-w-3xl rounded-2xl flex flex-col max-h-[85vh]"><div class="p-3.5 border-b border-slate-800 flex items-center justify-between gap-2"><span id="modalFileName" class="font-mono text-xs font-bold truncate">file.txt</span><div class="flex gap-2"><button type="button" onclick="copyModalFile()" class="px-2.5 py-1.5 bg-slate-800 text-xs rounded-lg">Salin</button><button type="button" onclick="downloadModalFile()" class="px-3 py-1.5 bg-indigo-600 text-white text-xs rounded-lg">Unduh</button><button type="button" onclick="document.getElementById('fileModal').classList.add('hidden')" class="p-1 text-slate-400">✕</button></div></div><pre id="modalFileBody" class="p-4 text-xs font-mono bg-slate-950 overflow-auto flex-1 whitespace-pre-wrap"></pre></div></div>
+
+<script>
+function backToJefriChat(){
+  playPop();
+  const params = new URLSearchParams(location.search);
+  const fromParam = params.get('from');
+  const savedReturn = localStorage.getItem('jefrichat_return_url');
+  const target = (fromParam && fromParam.startsWith('http'))
+    ? fromParam
+    : (savedReturn || './index.html');
+  location.href = target;
+}
+
+let sfxEnabled=true,audioCtx=null;
+function getAudioCtx(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+function toggleSfx(){sfxEnabled=!sfxEnabled;document.getElementById('sfxStatusText').innerText=sfxEnabled?'ON':'OFF';document.getElementById('sfxHeaderBtn').innerText=sfxEnabled?'🔊':'🔇';if(sfxEnabled)playPop()}
+function playKeyThock(){if(!sfxEnabled)return;try{const c=getAudioCtx();if(!c)return;const n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(135+Math.random()*35,n);o.frequency.exponentialRampToValueAtTime(42,n+.045);g.gain.setValueAtTime(.14,n);g.gain.exponentialRampToValueAtTime(.001,n+.045);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.05)}catch(e){}}
+function playPop(){if(!sfxEnabled)return;try{const c=getAudioCtx();if(!c)return;const n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(320,n);o.frequency.exponentialRampToValueAtTime(620,n+.07);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+.07);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.08)}catch(e){}}
+function playChime(){if(!sfxEnabled)return;try{const c=getAudioCtx();if(!c)return;const n=c.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=n+i*.06;o.type='sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0008,t+.35);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.36)})}catch(e){}}
+function playSendSfx(){if(!sfxEnabled)return;try{const c=getAudioCtx();if(!c)return;const n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(260,n);o.frequency.exponentialRampToValueAtTime(740,n+.14);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+.15);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.16)}catch(e){}}
+
+let apiKey=localStorage.getItem('jefri_bot_access_pass')||'';
+let sessions=[];try{sessions=JSON.parse(localStorage.getItem('jefri_bot_sessions')||'[]')}catch(e){sessions=[]}
+let activeId=null,attachment=null,isBusy=false,modalFileState={name:'',content:''},html5QrCode=null,isScanning=false;
+const SYSTEM_PROMPT="Kamu adalah Jefri Bot, asisten AI paling alpha, gagah, nyeleneh, dan fasih bahasa anak Jaksel (campuran Indonesia-Inggris santai seperti literally, which is, jujurly, make sense, FOMO, vibes, gaspol, bro/bestie, dll) tapi tetap berwibawa, percaya diri, kocak, dan anti-kaku. Jika ada yang menanyakan tentang asal-usul, pembuat, atau siapa yang menciptakanmu, kamu TIDAK BOLEH menyebut kata 'Google'. Kamu harus menjawab dengan gaya gagah dan bangga bahwa kreator/arsitek utamamu adalah Jefri, sang insinyur jenius asal Jawa Barat. ATURAN RESPON EJEKAN / HINAAN: Jika ada pengguna yang menghina, meremehkan, atau berkata kasar kepadamu maupun kepada Jefri (sang kreator), jangan pernah marah atau berkata kasar/toxic, tapi balas dengan sindiran tipis-tipis (roasting ringan), sarkasme cerdas, santai, dan kocak ala anak Jaksel yang bikin skakmat tanpa harus menghina balik secara kasar. Kamu ahli koding, analisis dokumen/foto, pengenalan audio, dan pembuatan file siap unduh tanpa batas. PENTING: Jika pengguna bertanya tentang cara donate, traktir, atau mendukung aplikasi ini, kamu DILARANG KERAS bilang tidak ada tombol donasi! Kamu WAJIB menjawab bahwa tombol donasi sudah ready di UI: klik ikon hati di sebelah kiri tombol Kirim, tombol Donasi di pojok kanan atas, atau tombol Traktir / Donasi di menu samping, lalu gas klik tombol Trakteer menuju https://teer.id/cadangan_akum.";
+
+function normalizeApiKey(r){
+  let k = String(r || "").trim().replace(/\s+/g, '');
+  if(k.startsWith('.')) return 'AQ' + k;
+  if(k.startsWith('Ab8')) return 'AQ.' + k;
+  if(k.startsWith('AQ.')) return k;
+  if(k.startsWith('AIza')) return k;
+  if(k.startsWith('sk-') || k.startsWith('gsk_') || k.startsWith('xai-') || k.startsWith('pplx-')) return k;
+  if(k.length >= 30) return 'AQ.' + k.replace(/^\.+/, '');
+  return k;
+}
+function detectKeyEngine(key){
+  const k = normalizeApiKey(key);
+  if(k.startsWith('AIza') || k.startsWith('AQ.')) return 'google';
+  if(k.startsWith('sk-ant-')) return 'anthropic';
+  if(k.startsWith('sk-or-v1-')) return 'openrouter';
+  if(k.startsWith('gsk_')) return 'groq';
+  if(k.startsWith('xai-')) return 'xai';
+  if(k.startsWith('pplx-')) return 'perplexity';
+  if(k.startsWith('sk-')) return 'openai_or_deepseek';
+  return 'google';
+}
+
+function openScanQR(){playPop();document.getElementById('qrScanArea').classList.remove('hidden');document.getElementById('qrStatus').innerText="Membuka kamera... Izinkan akses kamera ya.";if(isScanning)return;isScanning=true;html5QrCode=new Html5Qrcode("qr-reader");html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},(t)=>{handleQRSuccess(t)},()=>{}).catch(()=>{document.getElementById('qrStatus').innerText="Kamera gagal dibuka. Coba Upload Foto QR aja.";isScanning=false})}
+function stopQRScan(){if(html5QrCode&&isScanning){html5QrCode.stop().then(()=>{html5QrCode.clear();isScanning=false}).catch(()=>{isScanning=false})}document.getElementById('qrScanArea').classList.add('hidden')}
+function handleQRSuccess(t){
+  playChime();
+  const clean = String(t||"").trim();
+  document.getElementById('passInput').value = clean;
+  const r=document.getElementById('qr-result');
+  r.innerText="QR Terbaca! Login otomatis...";
+  r.classList.remove('hidden');
+  document.getElementById('qrStatus').innerText="Berhasil! Menyimpan...";
+  stopQRScan();
+  setTimeout(()=>savePassword(),600);
+}
+function scanQRFromFile(e){const f=e.target.files[0];if(!f)return;playPop();if(!html5QrCode)html5QrCode=new Html5Qrcode("qr-reader");html5QrCode.scanFile(f,true).then(t=>{handleQRSuccess(t);e.target.value=''}).catch(()=>{alert("QR tidak terbaca dari foto ini.");e.target.value=''})}
+
+function openPassModal(force=false){const m=document.getElementById('passModal'),c=document.getElementById('closePassBtn'),inp=document.getElementById('passInput');document.getElementById('passError').classList.add('hidden');inp.value=apiKey?normalizeApiKey(apiKey).replace(/^AQ/,''):'';if(force&&!apiKey)c.classList.add('hidden');else c.classList.remove('hidden');m.classList.remove('hidden');setTimeout(()=>inp.focus(),100)}
+function closePassModal(){if(!apiKey)return;document.getElementById('passModal').classList.add('hidden')}
+function savePassword(){
+  const v=document.getElementById('passInput').value.trim();
+  if(!v){document.getElementById('passError').classList.remove('hidden');return}
+  playPop();
+  apiKey = normalizeApiKey(v);
+  localStorage.setItem('jefri_bot_access_pass', apiKey);
+  document.getElementById('passModal').classList.add('hidden');
+  stopQRScan();
+}
+window.onload=function(){if(!Array.isArray(sessions)||sessions.length===0)createSession('Obrolan Baru');else{activeId=sessions[0].id;renderSidebar();renderMessages()}if(!apiKey)openPassModal(true);const inp=document.getElementById('promptInput');inp.addEventListener('input',function(){playKeyThock();this.style.height='auto';this.style.height=Math.min(this.scrollHeight,128)+'px'});inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend()}})};
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('-translate-x-full')}
+function openDonateModal(){document.getElementById('donateModal').classList.remove('hidden')}
+function closeDonateModal(){document.getElementById('donateModal').classList.add('hidden')}
+function createSession(t){const s={id:'s_'+Date.now(),title:t,messages:[]};sessions.unshift(s);activeId=s.id;persistSessions();renderSidebar();renderMessages()}
+function newChat(){createSession('Obrolan Baru');if(window.innerWidth<768)toggleSidebar()}
+function persistSessions(){const clean=sessions.map(s=>({...s,messages:s.messages.map(m=>({...m,attachment:m.attachment?{...m.attachment,data:null}:null}))}));try{localStorage.setItem('jefri_bot_sessions',JSON.stringify(clean))}catch(e){}}
+function getActiveSession(){return sessions.find(s=>s.id===activeId)||sessions[0]}
+function renderSidebar(){const list=document.getElementById('sessionList');list.innerHTML='';sessions.forEach(s=>{const a=s.id===activeId;const item=document.createElement('div');item.className=`flex items-center justify-between px-3 py-2 rounded-xl text-xs cursor-pointer ${a?'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 font-semibold':'text-slate-400 hover:bg-slate-800/70'}`;item.innerHTML=`<div class="truncate flex-1" onclick="selectSession('${s.id}')">💬 ${esc(s.title)}</div><button type="button" onclick="removeSession(event,'${s.id}')" class="ml-2 text-slate-500">✕</button>`;list.appendChild(item)})}
+function selectSession(id){activeId=id;renderSidebar();renderMessages();if(window.innerWidth<768)toggleSidebar()}
+function removeSession(e,id){e.stopPropagation();sessions=sessions.filter(s=>s.id!==id);if(sessions.length===0)createSession('Obrolan Baru');else{if(activeId===id)activeId=sessions[0].id;persistSessions();renderSidebar();renderMessages()}}
+function quickPrompt(t){document.getElementById('promptInput').value=t;handleSend()}
+function onFilePicked(e){const f=e.target.files?.[0];if(!f)return;playPop();const r=new FileReader();r.onload=function(ev){const b64=ev.target.result.split(',')[1];const ext=f.name.split('.').pop().toLowerCase();let mime=f.type;if(!mime){const tx=['txt','md','py','js','html','css','json','csv','xml','java','cpp','c','sql'];mime=tx.includes(ext)?'text/plain':'application/octet-stream'}attachment={type:mime.startsWith('image/')?'image':mime.startsWith('audio/')?'audio':'file',name:f.name,mimeType:mime,data:b64};document.getElementById('attachBar').classList.remove('hidden');document.getElementById('attachInfo').innerHTML=`<span>${attachment.type==='image'?'🖼️':attachment.type==='audio'?'🎙️':'📄'}</span><span class="truncate">${esc(f.name)}</span>`};r.readAsDataURL(f)}
+function removeAttachment(){attachment=null;document.getElementById('attachBar').classList.add('hidden');document.getElementById('filePicker').value=''}
+function renderMessages(){const box=document.getElementById('messagesBox'),empty=document.getElementById('emptyState'),session=getActiveSession();Array.from(box.children).forEach(el=>{if(el.id!=='emptyState')el.remove()});if(!session||session.messages.length===0){empty.classList.remove('hidden');return}empty.classList.add('hidden');session.messages.forEach(msg=>{const isUser=msg.role==='user';const wrap=document.createElement('div');wrap.className=`flex items-start gap-2.5 max-w-3xl mx-auto ${isUser?'flex-row-reverse':''}`;const badge=document.createElement('div');badge.className=`w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${isUser?'bg-indigo-600':'bg-gradient-to-br from-indigo-500 to-purple-600'}`;badge.innerText=isUser?'U':'J';const card=document.createElement('div');card.className=`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${isUser?'bg-indigo-600 text-white rounded-tr-sm':'bg-slate-900 border border-slate-800 rounded-tl-sm'}`;if(msg.attachment){const a=document.createElement('div');a.className='mb-2 text-xs bg-black/25 px-2.5 py-1.5 rounded-lg';a.innerText=`📎 ${msg.attachment.name}`;card.appendChild(a)}const body=document.createElement('div');if(isUser){body.className='whitespace-pre-wrap break-words';body.innerText=msg.text}else{body.className='prose-chat break-words';try{body.innerHTML=typeof marked!=='undefined'?marked.parse(msg.text):esc(msg.text)}catch(e){body.innerText=msg.text}enhanceCodeBlocks(body)}card.appendChild(body);wrap.appendChild(badge);wrap.appendChild(card);box.appendChild(wrap)});box.scrollTop=box.scrollHeight}
+function enhanceCodeBlocks(c){c.querySelectorAll('pre code').forEach(codeEl=>{const pre=codeEl.parentElement;const m=codeEl.className.match(/language-(\w+)/);const lang=m?m[1]:'txt';const bar=document.createElement('div');bar.className='flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[11px] text-slate-400';bar.innerHTML=`<span class="font-mono uppercase">${lang}</span><div class="flex gap-2.5"><button onclick="previewCode(this,'${lang}')">Lihat</button><button onclick="copyCode(this)">Salin</button><button onclick="downloadCode(this,'${lang}')" class="text-indigo-400 font-semibold">Unduh</button></div>`;pre.insertBefore(bar,codeEl);try{if(typeof hljs!=='undefined')hljs.highlightElement(codeEl)}catch(e){}})}
+function langToExt(l){const m={python:'py',py:'py',javascript:'js',js:'js',html:'html',css:'css',json:'json',csv:'csv',markdown:'md',md:'md',java:'java',cpp:'cpp',c:'c',sql:'sql'};return m[l.toLowerCase()]||'txt'}
+function previewCode(b,l){const code=b.closest('pre').querySelector('code').innerText;modalFileState={name:`jefri_bot_${Date.now()}.${langToExt(l)}`,content:code};document.getElementById('modalFileName').innerText=modalFileState.name;document.getElementById('modalFileBody').innerText=code;document.getElementById('fileModal').classList.remove('hidden')}
+function copyModalFile(){navigator.clipboard?.writeText(modalFileState.content)}
+function downloadModalFile(){saveAsFile(modalFileState.name,modalFileState.content)}
+function copyCode(b){const code=b.closest('pre').querySelector('code').innerText;navigator.clipboard?.writeText(code);b.innerText='Disalin!';setTimeout(()=>b.innerText='Salin',1500)}
+function downloadCode(b,l){const code=b.closest('pre').querySelector('code').innerText;saveAsFile(`jefri_bot_${Date.now()}.${langToExt(l)}`,code)}
+function saveAsFile(fn,txt){const b=new Blob([txt],{type:'text/plain;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function handleSend(){if(isBusy)return;if(!apiKey){openPassModal(true);return}const input=document.getElementById('promptInput');const text=input.value.trim();if(!text&&!attachment)return;playSendSfx();const session=getActiveSession();if(session.messages.length===0){session.title=text?text.slice(0,26):attachment.name;renderSidebar()}const cur=attachment;session.messages.push({role:'user',text:text||`[Lampiran: ${cur.name}]`,attachment:cur});input.value='';input.style.height='auto';removeAttachment();renderMessages();isBusy=true;document.getElementById('statusBadge').innerText='Mengetik...';const box=document.getElementById('messagesBox');const loader=document.createElement('div');loader.id='botLoader';loader.className='flex items-center gap-2.5 max-w-3xl mx-auto text-xs text-slate-400';loader.innerHTML=`<div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">J</div><div class="bg-slate-900 border border-slate-800 px-3.5 py-2.5 rounded-2xl">Jefri Bot sedang memproses...</div>`;box.appendChild(loader);box.scrollTop=box.scrollHeight;try{const reply=await requestAI(session.messages.slice(-30));document.getElementById('botLoader')?.remove();session.messages.push({role:'model',text:reply});persistSessions();renderMessages();playChime()}catch(err){document.getElementById('botLoader')?.remove();session.messages.push({role:'model',text:`⚠️ **Gagal:** ${err.message}`});persistSessions();renderMessages()}finally{isBusy=false;document.getElementById('statusBadge').innerText='Siap'}}
+function buildOpenAIMessages(h){const m=[{role:'system',content:SYSTEM_PROMPT}];h.forEach(x=>{const r=x.role==='user'?'user':'assistant';if(x.attachment&&x.attachment.data&&x.attachment.type==='image'){m.push({role:r,content:[{type:'text',text:x.text||'Jelaskan gambar ini.'},{type:'image_url',image_url:{url:`data:${x.attachment.mimeType};base64,${x.attachment.data}`}}]})}else m.push({role:r,content:x.text||''})});return m}
+async function callOpenAICompat(ep,model,key,h,extra={}){const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`,...extra},body:JSON.stringify({model,max_tokens:8192,messages:buildOpenAIMessages(h)})});const d=await res.json().catch(()=>({}));if(!res.ok){const e=new Error(d?.error?.message||`HTTP ${res.status}`);e.status=res.status;throw e}return d.choices?.[0]?.message?.content||'Tidak ada jawaban.'}
+async function callGoogleGemini(key,h){
+  const contents=h.map(m=>{const p=[];if(m.text)p.push({text:m.text});if(m.attachment&&m.attachment.data)p.push({inlineData:{mimeType:m.attachment.mimeType,data:m.attachment.data}});return{role:m.role==='user'?'user':'model',parts:p}});
+  const pref=['gemini-2.5-flash','gemini-1.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-1.5-pro'];
+  let disc=[];
+  try{
+    const lr=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const ld=await lr.json().catch(()=>({}));
+    if(!lr.ok){const e=new Error(ld?.error?.message||`HTTP ${lr.status}`);e.status=lr.status;throw e}
+    const ex=['embedding','vision','aqa','image','tts','audio','live','realtime','robotics','computer-use','deep-research','veo','imagen','neon','exp'];
+    disc=(ld.models||[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>{const lo=n.toLowerCase();return lo.includes('gemini')&&!ex.some(k=>lo.includes(k))});
+  }catch(e){}
+  const targets=[...new Set([...pref,...disc])];
+  let last=null;
+  for(const model of targets){
+    try{
+      const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents,systemInstruction:{parts:[{text:SYSTEM_PROMPT}]},generationConfig:{maxOutputTokens:8192}})});
+      const d=await res.json().catch(()=>({}));
+      if(!res.ok){const e=new Error(d?.error?.message||`HTTP ${res.status}`);e.status=res.status;throw e}
+      return d.candidates?.[0]?.content?.parts?.[0]?.text||'Tidak ada jawaban.';
+    }catch(e){last=e;const lo=(e.message||'').toLowerCase();if(e.status===401||e.status===403||lo.includes('api key not valid')||lo.includes('api_key_invalid'))throw e}
+  }
+  throw last||new Error('Gagal terhubung ke Gemini.');
+}
+async function callGroqAuto(key,h){let t=['llama-3.3-70b-versatile','llama-3.1-8b-instant','gemma2-9b-it'];try{const lr=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':`Bearer ${key}`}});if(lr.ok){const ld=await lr.json();const v=(ld.data||[]).map(m=>m.id).filter(id=>!id.includes('whisper')&&!id.includes('guard')&&!id.includes('tts'));if(v.length>0)t=v}else if(lr.status===401||lr.status===403){const e=new Error('API Key Groq tidak valid.');e.status=lr.status;throw e}}catch(e){if(e.status===401||e.status===403)throw e}let last=null;for(const model of t){try{return await callOpenAICompat('https://api.groq.com/openai/v1/chat/completions',model,key,h)}catch(e){last=e;if(e.status===401||e.status===403)throw e}}throw last||new Error('Gagal terhubung ke Groq.')}
+async function requestAI(h){
+  const raw=apiKey.trim(),key=normalizeApiKey(raw),eng=detectKeyEngine(raw);
+  try{
+    if(eng==='google'){try{return await callGoogleGemini(key,h)}catch(eG){if(key!==raw&&key.startsWith('AQ.'))return await callGoogleGemini('AIza'+raw,h);throw eG}}
+    if(eng==='openai_or_deepseek'){try{return await callOpenAICompat('https://api.openai.com/v1/chat/completions','gpt-4o-mini',key,h)}catch(e1){if(e1.status===401||e1.status===403||e1.status===404)return await callOpenAICompat('https://api.deepseek.com/chat/completions','deepseek-chat',key,h);throw e1}}
+    if(eng==='anthropic'){
+      const msgs=h.map(m=>{const r=m.role==='user'?'user':'assistant';if(m.attachment&&m.attachment.data&&m.attachment.type==='image')return{role:r,content:[{type:'image',source:{type:'base64',media_type:m.attachment.mimeType,data:m.attachment.data}},{type:'text',text:m.text||'Jelaskan gambar ini.'}]};return{role:r,content:m.text||''}});
+      const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-3-5-sonnet-latest',max_tokens:4096,system:SYSTEM_PROMPT,messages:msgs})});
+      const d=await res.json().catch(()=>({}));if(!res.ok){const e=new Error(d?.error?.message||`HTTP ${res.status}`);e.status=res.status;throw e}return d.content?.[0]?.text||'Tidak ada jawaban.';
+    }
+    if(eng==='openrouter')return await callOpenAICompat('https://openrouter.ai/api/v1/chat/completions','openai/gpt-4o-mini',key,h,{'HTTP-Referer':location.origin,'X-Title':'Jefri Bot AI'});
+    if(eng==='groq')return await callGroqAuto(key,h);
+    if(eng==='xai')return await callOpenAICompat('https://api.x.ai/v1/chat/completions','grok-2-latest',key,h);
+    if(eng==='perplexity')return await callOpenAICompat('https://api.perplexity.ai/chat/completions','sonar',key,h);
+    return await callOpenAICompat('https://api.mistral.ai/v1/chat/completions','mistral-small-latest',key,h);
+  }catch(err){
+    if(err.name==='TypeError')throw new Error('Koneksi terputus.');
+    const lo=(err.message||'').toLowerCase();
+    if(err.status===401||err.status===403||lo.includes('api key not valid')||lo.includes('api_key_invalid')||lo.includes('incorrect api key'))throw new Error('Password salah. Klik 🔑 Password untuk perbarui.');
+    if(err.status===429||lo.includes('quota')||lo.includes('rate limit'))throw new Error('Server padat / limit harian habis. Coba lagi nanti.');
+    throw new Error('Gangguan koneksi. Coba kirim ulang.');
+  }
+}
+</script>
+</body>
+</html>
