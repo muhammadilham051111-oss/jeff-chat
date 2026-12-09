@@ -368,7 +368,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
         🗑️ Hapus untuk Saya
       </button>
       <button type="button" id="deleteForEveryoneBtn" onclick="confirmDeleteForEveryone()" class="hidden w-full py-2.5 px-3 rounded-2xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition text-center">
-        💥 Hapus untuk Semua (Termux &amp; Chat)
+        💥 Hapus untuk Semua
       </button>
     </div>
   </div>
@@ -1544,8 +1544,6 @@ function buildMessageElement(msg, animate = false) {
     html += `<img src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5">`;
   }
 
-
-
   html += `<div class="flex flex-wrap items-end justify-end gap-2">
     <span class="whitespace-pre-wrap break-words text-left flex-1 min-w-[60px]">${esc(msg.text || '')}</span>
     <span class="text-[10px] opacity-65 shrink-0 flex items-center gap-1 select-none">
@@ -1704,8 +1702,6 @@ function clearImageAttachment() {
   document.getElementById('imagePreviewBar').classList.add('hidden');
 }
 
-
-
 let peerConn = null;
 let localCallStream = null;
 let callState = {
@@ -1727,7 +1723,6 @@ const rtcConfig = {
     { urls: 'stun:stun1.l.google.com:19302' }
   ]
 };
-
 
 let ringtoneCtx = null;
 let ringtoneInterval = null;
@@ -2118,7 +2113,6 @@ function bindCallSocketEvents() {
     }
   });
 }
-
 
 function sendMessage() {
   if (!activeRoomId || !myProfile) return;
