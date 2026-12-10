@@ -42,11 +42,9 @@
 <header class="h-14 border-b border-slate-800 bg-slate-900/80 px-3 sm:px-4 flex items-center justify-between shrink-0 z-10">
 <div class="flex items-center gap-2">
 <button type="button" onclick="backToJefriChat()" title="Kembali ke JefriChat" class="px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold rounded-lg flex items-center gap-1">← <span class="hidden sm:inline">JefriChat</span></button>
-<button type="button" onclick="toggleSidebar()" class="md:hidden p-2 text-slate-300 bg-slate-800 rounded-lg">☰</button>
-<div class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-lg border border-slate-700 text-xs font-medium">⚡ <span class="truncate max-w-[115px] sm:max-w-none">Jefri Flash ASMR</span></div>
-</div>
+<button type="button" onclick="toggleSidebar()" class="md:hidden p-2 text-slate-300 bg-slate-800 rounded-lg">☰</button><div class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-lg border border-slate-700 text-xs font-medium">⚡ <span>Jefri Flash ASMR</span></div></div>
 <div class="flex items-center gap-2">
-<button type="button" onclick="openPassModal()" class="px-2.5 py-1.5 bg-slate-800 text-indigo-300 border border-slate-700 text-xs rounded-lg">🔑 <span class="hidden sm:inline">Password</span></button>
+<button type="button" id="passHeaderBtn" onclick="openPassModal()" class="hidden px-2.5 py-1.5 bg-slate-800 text-indigo-300 border border-slate-700 text-xs rounded-lg">🔑 <span class="hidden sm:inline">Password</span></button>
 <button type="button" onclick="toggleSfx()" id="sfxHeaderBtn" class="p-1.5 bg-slate-800 text-emerald-400 border border-slate-700 text-xs rounded-lg">🔊</button>
 <button type="button" onclick="openDonateModal()" class="sm:hidden px-2.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] rounded-lg">💖 Donasi</button>
 <span id="statusBadge" class="px-2.5 py-1 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Siap</span></div>
@@ -85,8 +83,8 @@
 <div class="space-y-2 pt-1">
 <button type="button" onclick="openScanQR()" class="w-full py-3 bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-bold rounded-xl shadow-lg">📷 Scan QR Code Pelanggan</button>
 <label class="block w-full py-2.5 bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer">🖼️ Upload Foto QR<input type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(event)"></label>
-<button type="button" onclick="savePassword()" class="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl">Simpan & Aktifkan</button>
-<p class="text-[10px] text-slate-500 text-center">QR berisi kode akses, otomatis terisi & langsung login.</p></div>
+<button type="button" id="savePassBtn" onclick="savePassword()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl">Simpan & Aktifkan</button>
+<p class="text-[10px] text-slate-500 text-center">QR berisi kode akses, otomatis divalidasi & langsung login.</p></div>
 </div></div>
 
 <div id="donateModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
@@ -103,13 +101,11 @@
 <script>
 function backToJefriChat(){
   playPop();
-  const params = new URLSearchParams(location.search);
-  const fromParam = params.get('from');
-  const savedReturn = localStorage.getItem('jefrichat_return_url');
-  const target = (fromParam && fromParam.startsWith('http'))
-    ? fromParam
-    : (savedReturn || './index.html');
-  location.href = target;
+  const params=new URLSearchParams(location.search);
+  const fromParam=params.get('from');
+  const savedReturn=localStorage.getItem('jefrichat_return_url');
+  const target=(fromParam&&fromParam.startsWith('http'))?fromParam:(savedReturn||'./index.html');
+  location.href=target;
 }
 
 let sfxEnabled=true,audioCtx=null;
@@ -122,7 +118,7 @@ function playSendSfx(){if(!sfxEnabled)return;try{const c=getAudioCtx();if(!c)ret
 
 let apiKey=localStorage.getItem('jefri_bot_access_pass')||'';
 let sessions=[];try{sessions=JSON.parse(localStorage.getItem('jefri_bot_sessions')||'[]')}catch(e){sessions=[]}
-let activeId=null,attachment=null,isBusy=false,modalFileState={name:'',content:''},html5QrCode=null,isScanning=false;
+let activeId=null,attachment=null,isBusy=false,isValidatingPass=false,modalFileState={name:'',content:''},html5QrCode=null,isScanning=false;
 const SYSTEM_PROMPT="Kamu adalah Jefri Bot, asisten AI paling alpha, gagah, nyeleneh, dan fasih bahasa anak Jaksel (campuran Indonesia-Inggris santai seperti literally, which is, jujurly, make sense, FOMO, vibes, gaspol, bro/bestie, dll) tapi tetap berwibawa, percaya diri, kocak, dan anti-kaku. Jika ada yang menanyakan tentang asal-usul, pembuat, atau siapa yang menciptakanmu, kamu TIDAK BOLEH menyebut kata 'Google'. Kamu harus menjawab dengan gaya gagah dan bangga bahwa kreator/arsitek utamamu adalah Jefri, sang insinyur jenius asal Jawa Barat. ATURAN RESPON EJEKAN / HINAAN: Jika ada pengguna yang menghina, meremehkan, atau berkata kasar kepadamu maupun kepada Jefri (sang kreator), jangan pernah marah atau berkata kasar/toxic, tapi balas dengan sindiran tipis-tipis (roasting ringan), sarkasme cerdas, santai, dan kocak ala anak Jaksel yang bikin skakmat tanpa harus menghina balik secara kasar. Kamu ahli koding, analisis dokumen/foto, pengenalan audio, dan pembuatan file siap unduh tanpa batas. PENTING: Jika pengguna bertanya tentang cara donate, traktir, atau mendukung aplikasi ini, kamu DILARANG KERAS bilang tidak ada tombol donasi! Kamu WAJIB menjawab bahwa tombol donasi sudah ready di UI: klik ikon hati di sebelah kiri tombol Kirim, tombol Donasi di pojok kanan atas, atau tombol Traktir / Donasi di menu samping, lalu gas klik tombol Trakteer menuju https://teer.id/cadangan_akum.";
 
 function normalizeApiKey(r){
@@ -147,6 +143,90 @@ function detectKeyEngine(key){
   return 'google';
 }
 
+function syncPassUI(){
+  const btn=document.getElementById('passHeaderBtn');
+  if(!btn)return;
+  if(!apiKey)btn.classList.remove('hidden');
+  else btn.classList.add('hidden');
+}
+
+async function verifyAccessKey(rawInput){
+  const raw=String(rawInput||'').trim();
+  const key=normalizeApiKey(raw);
+  const eng=detectKeyEngine(raw);
+
+  if(key.length<12) throw new Error('Format kode akses tidak valid.');
+
+  if(eng==='google'){
+    const tryGoogle=async(candidate)=>{
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(candidate)}`);
+      if(res.ok) return candidate;
+      if(res.status===400||res.status===401||res.status===403) throw new Error('Kode akses tidak valid atau sudah tidak aktif.');
+      throw new Error(`Gagal verifikasi server (HTTP ${res.status}).`);
+    };
+    try{
+      return await tryGoogle(key);
+    }catch(e){
+      if(key!==raw&&key.startsWith('AQ.')){
+        return await tryGoogle('AIza'+raw);
+      }
+      throw e;
+    }
+  }
+
+  if(eng==='groq'){
+    const res=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':`Bearer ${key}`}});
+    if(res.ok) return key;
+    if(res.status===401||res.status===403) throw new Error('Kode akses tidak valid.');
+    throw new Error(`Gagal verifikasi server (HTTP ${res.status}).`);
+  }
+
+  if(eng==='openrouter'){
+    const res=await fetch('https://openrouter.ai/api/v1/auth/key',{headers:{'Authorization':`Bearer ${key}`}});
+    if(res.ok) return key;
+    if(res.status===401||res.status===403) throw new Error('Kode akses tidak valid.');
+    throw new Error(`Gagal verifikasi server (HTTP ${res.status}).`);
+  }
+
+  if(eng==='openai_or_deepseek'){
+    const res1=await fetch('https://api.openai.com/v1/models',{headers:{'Authorization':`Bearer ${key}`}});
+    if(res1.ok) return key;
+    const res2=await fetch('https://api.deepseek.com/models',{headers:{'Authorization':`Bearer ${key}`}});
+    if(res2.ok) return key;
+    if((res1.status===401||res1.status===403)&&(res2.status===401||res2.status===403)) throw new Error('Kode akses tidak valid.');
+    throw new Error('Gagal memverifikasi kode akses.');
+  }
+
+  if(eng==='anthropic'){
+    const res=await fetch('https://api.anthropic.com/v1/models',{
+      headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}
+    });
+    if(res.ok) return key;
+    if(res.status===401||res.status===403) throw new Error('Kode akses tidak valid.');
+    throw new Error(`Gagal verifikasi server (HTTP ${res.status}).`);
+  }
+
+  if(eng==='xai'){
+    const res=await fetch('https://api.x.ai/v1/models',{headers:{'Authorization':`Bearer ${key}`}});
+    if(res.ok) return key;
+    if(res.status===401||res.status===403) throw new Error('Kode akses tidak valid.');
+    throw new Error(`Gagal verifikasi server (HTTP ${res.status}).`);
+  }
+
+  if(eng==='perplexity'){
+    const res=await fetch('https://api.perplexity.ai/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},
+      body:JSON.stringify({model:'sonar',max_tokens:1,messages:[{role:'user',content:'hi'}]})
+    });
+    if(res.ok) return key;
+    if(res.status===401||res.status===403) throw new Error('Kode akses tidak valid.');
+    throw new Error(`Gagal verifikasi server (HTTP ${res.status}).`);
+  }
+
+  return key;
+}
+
 function openScanQR(){playPop();document.getElementById('qrScanArea').classList.remove('hidden');document.getElementById('qrStatus').innerText="Membuka kamera... Izinkan akses kamera ya.";if(isScanning)return;isScanning=true;html5QrCode=new Html5Qrcode("qr-reader");html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},(t)=>{handleQRSuccess(t)},()=>{}).catch(()=>{document.getElementById('qrStatus').innerText="Kamera gagal dibuka. Coba Upload Foto QR aja.";isScanning=false})}
 function stopQRScan(){if(html5QrCode&&isScanning){html5QrCode.stop().then(()=>{html5QrCode.clear();isScanning=false}).catch(()=>{isScanning=false})}document.getElementById('qrScanArea').classList.add('hidden')}
 function handleQRSuccess(t){
@@ -154,26 +234,87 @@ function handleQRSuccess(t){
   const clean = String(t||"").trim();
   document.getElementById('passInput').value = clean;
   const r=document.getElementById('qr-result');
-  r.innerText="QR Terbaca! Login otomatis...";
+  r.innerText="QR Terbaca! Memverifikasi akses...";
   r.classList.remove('hidden');
-  document.getElementById('qrStatus').innerText="Berhasil! Menyimpan...";
+  document.getElementById('qrStatus').innerText="Berhasil! Memvalidasi...";
   stopQRScan();
-  setTimeout(()=>savePassword(),600);
+  savePassword();
 }
 function scanQRFromFile(e){const f=e.target.files[0];if(!f)return;playPop();if(!html5QrCode)html5QrCode=new Html5Qrcode("qr-reader");html5QrCode.scanFile(f,true).then(t=>{handleQRSuccess(t);e.target.value=''}).catch(()=>{alert("QR tidak terbaca dari foto ini.");e.target.value=''})}
 
-function openPassModal(force=false){const m=document.getElementById('passModal'),c=document.getElementById('closePassBtn'),inp=document.getElementById('passInput');document.getElementById('passError').classList.add('hidden');inp.value=apiKey?normalizeApiKey(apiKey).replace(/^AQ/,''):'';if(force&&!apiKey)c.classList.add('hidden');else c.classList.remove('hidden');m.classList.remove('hidden');setTimeout(()=>inp.focus(),100)}
-function closePassModal(){if(!apiKey)return;document.getElementById('passModal').classList.add('hidden')}
-function savePassword(){
-  const v=document.getElementById('passInput').value.trim();
-  if(!v){document.getElementById('passError').classList.remove('hidden');return}
-  playPop();
-  apiKey = normalizeApiKey(v);
-  localStorage.setItem('jefri_bot_access_pass', apiKey);
-  document.getElementById('passModal').classList.add('hidden');
-  stopQRScan();
+function openPassModal(force=false){
+  const m=document.getElementById('passModal'),c=document.getElementById('closePassBtn'),inp=document.getElementById('passInput');
+  document.getElementById('passError').classList.add('hidden');
+  document.getElementById('qr-result').classList.add('hidden');
+  inp.value='';
+  if(force&&!apiKey)c.classList.add('hidden');
+  else c.classList.remove('hidden');
+  m.classList.remove('hidden');
+  setTimeout(()=>inp.focus(),100);
 }
-window.onload=function(){if(!Array.isArray(sessions)||sessions.length===0)createSession('Obrolan Baru');else{activeId=sessions[0].id;renderSidebar();renderMessages()}if(!apiKey)openPassModal(true);const inp=document.getElementById('promptInput');inp.addEventListener('input',function(){playKeyThock();this.style.height='auto';this.style.height=Math.min(this.scrollHeight,128)+'px'});inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend()}})};
+function closePassModal(){
+  if(!apiKey)return;
+  document.getElementById('passModal').classList.add('hidden');
+  syncPassUI();
+}
+async function savePassword(){
+  if(isValidatingPass)return;
+  const inp=document.getElementById('passInput');
+  const errEl=document.getElementById('passError');
+  const qrRes=document.getElementById('qr-result');
+  const saveBtn=document.getElementById('savePassBtn');
+  const v=inp.value.trim();
+
+  errEl.classList.add('hidden');
+  if(!v){
+    errEl.innerText='Password tidak boleh kosong!';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  isValidatingPass=true;
+  saveBtn.disabled=true;
+  saveBtn.innerText='Memverifikasi...';
+  qrRes.innerText='Memverifikasi kode akses...';
+  qrRes.classList.remove('hidden');
+
+  try{
+    const verifiedKey=await verifyAccessKey(v);
+    playChime();
+    apiKey=verifiedKey;
+    localStorage.setItem('jefri_bot_access_pass',apiKey);
+    inp.value='';
+    qrRes.classList.add('hidden');
+    document.getElementById('passModal').classList.add('hidden');
+    stopQRScan();
+    syncPassUI();
+  }catch(err){
+    qrRes.classList.add('hidden');
+    errEl.innerText=err.name==='TypeError'?'Gagal terhubung ke server. Cek koneksi internet.':(err.message||'Password tidak valid!');
+    errEl.classList.remove('hidden');
+  }finally{
+    isValidatingPass=false;
+    saveBtn.disabled=false;
+    saveBtn.innerText='Simpan & Aktifkan';
+  }
+}
+function resetAccessPass(){
+  apiKey='';
+  localStorage.removeItem('jefri_bot_access_pass');
+  syncPassUI();
+  openPassModal(true);
+}
+
+window.onload=function(){
+  if(!Array.isArray(sessions)||sessions.length===0)createSession('Obrolan Baru');
+  else{activeId=sessions[0].id;renderSidebar();renderMessages()}
+  syncPassUI();
+  if(!apiKey)openPassModal(true);
+  const inp=document.getElementById('promptInput');
+  inp.addEventListener('input',function(){playKeyThock();this.style.height='auto';this.style.height=Math.min(this.scrollHeight,128)+'px'});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend()}});
+  document.getElementById('passInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();savePassword()}});
+};
 function toggleSidebar(){document.getElementById('sidebar').classList.toggle('-translate-x-full')}
 function openDonateModal(){document.getElementById('donateModal').classList.remove('hidden')}
 function closeDonateModal(){document.getElementById('donateModal').classList.add('hidden')}
@@ -197,7 +338,7 @@ function copyCode(b){const code=b.closest('pre').querySelector('code').innerText
 function downloadCode(b,l){const code=b.closest('pre').querySelector('code').innerText;saveAsFile(`jefri_bot_${Date.now()}.${langToExt(l)}`,code)}
 function saveAsFile(fn,txt){const b=new Blob([txt],{type:'text/plain;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function handleSend(){if(isBusy)return;if(!apiKey){openPassModal(true);return}const input=document.getElementById('promptInput');const text=input.value.trim();if(!text&&!attachment)return;playSendSfx();const session=getActiveSession();if(session.messages.length===0){session.title=text?text.slice(0,26):attachment.name;renderSidebar()}const cur=attachment;session.messages.push({role:'user',text:text||`[Lampiran: ${cur.name}]`,attachment:cur});input.value='';input.style.height='auto';removeAttachment();renderMessages();isBusy=true;document.getElementById('statusBadge').innerText='Mengetik...';const box=document.getElementById('messagesBox');const loader=document.createElement('div');loader.id='botLoader';loader.className='flex items-center gap-2.5 max-w-3xl mx-auto text-xs text-slate-400';loader.innerHTML=`<div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">J</div><div class="bg-slate-900 border border-slate-800 px-3.5 py-2.5 rounded-2xl">Jefri Bot sedang memproses...</div>`;box.appendChild(loader);box.scrollTop=box.scrollHeight;try{const reply=await requestAI(session.messages.slice(-30));document.getElementById('botLoader')?.remove();session.messages.push({role:'model',text:reply});persistSessions();renderMessages();playChime()}catch(err){document.getElementById('botLoader')?.remove();session.messages.push({role:'model',text:`⚠️ **Gagal:** ${err.message}`});persistSessions();renderMessages()}finally{isBusy=false;document.getElementById('statusBadge').innerText='Siap'}}
+async function handleSend(){if(isBusy)return;if(!apiKey){syncPassUI();openPassModal(true);return}const input=document.getElementById('promptInput');const text=input.value.trim();if(!text&&!attachment)return;playSendSfx();const session=getActiveSession();if(session.messages.length===0){session.title=text?text.slice(0,26):attachment.name;renderSidebar()}const cur=attachment;session.messages.push({role:'user',text:text||`[Lampiran: ${cur.name}]`,attachment:cur});input.value='';input.style.height='auto';removeAttachment();renderMessages();isBusy=true;document.getElementById('statusBadge').innerText='Mengetik...';const box=document.getElementById('messagesBox');const loader=document.createElement('div');loader.id='botLoader';loader.className='flex items-center gap-2.5 max-w-3xl mx-auto text-xs text-slate-400';loader.innerHTML=`<div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">J</div><div class="bg-slate-900 border border-slate-800 px-3.5 py-2.5 rounded-2xl">Jefri Bot sedang memproses...</div>`;box.appendChild(loader);box.scrollTop=box.scrollHeight;try{const reply=await requestAI(session.messages.slice(-30));document.getElementById('botLoader')?.remove();session.messages.push({role:'model',text:reply});persistSessions();renderMessages();playChime()}catch(err){document.getElementById('botLoader')?.remove();if(err.authInvalid){resetAccessPass()}session.messages.push({role:'model',text:`⚠️ **Gagal:** ${err.message}`});persistSessions();renderMessages()}finally{isBusy=false;document.getElementById('statusBadge').innerText='Siap'}}
 function buildOpenAIMessages(h){const m=[{role:'system',content:SYSTEM_PROMPT}];h.forEach(x=>{const r=x.role==='user'?'user':'assistant';if(x.attachment&&x.attachment.data&&x.attachment.type==='image'){m.push({role:r,content:[{type:'text',text:x.text||'Jelaskan gambar ini.'},{type:'image_url',image_url:{url:`data:${x.attachment.mimeType};base64,${x.attachment.data}`}}]})}else m.push({role:r,content:x.text||''})});return m}
 async function callOpenAICompat(ep,model,key,h,extra={}){const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`,...extra},body:JSON.stringify({model,max_tokens:8192,messages:buildOpenAIMessages(h)})});const d=await res.json().catch(()=>({}));if(!res.ok){const e=new Error(d?.error?.message||`HTTP ${res.status}`);e.status=res.status;throw e}return d.choices?.[0]?.message?.content||'Tidak ada jawaban.'}
 async function callGoogleGemini(key,h){
@@ -243,7 +384,11 @@ async function requestAI(h){
   }catch(err){
     if(err.name==='TypeError')throw new Error('Koneksi terputus.');
     const lo=(err.message||'').toLowerCase();
-    if(err.status===401||err.status===403||lo.includes('api key not valid')||lo.includes('api_key_invalid')||lo.includes('incorrect api key'))throw new Error('Password salah. Klik 🔑 Password untuk perbarui.');
+    if(err.status===401||err.status===403||lo.includes('api key not valid')||lo.includes('api_key_invalid')||lo.includes('incorrect api key')){
+      const authErr=new Error('Password salah atau sudah tidak aktif. Silakan masukkan ulang.');
+      authErr.authInvalid=true;
+      throw authErr;
+    }
     if(err.status===429||lo.includes('quota')||lo.includes('rate limit'))throw new Error('Server padat / limit harian habis. Coba lagi nanti.');
     throw new Error('Gangguan koneksi. Coba kirim ulang.');
   }
