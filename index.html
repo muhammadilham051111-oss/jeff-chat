@@ -143,7 +143,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   animation: modalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Loading Screen Animations */
 @keyframes pulseRing {
   0% { transform: scale(0.85); opacity: 0.75; }
   70% { transform: scale(1.45); opacity: 0; }
@@ -162,18 +161,10 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   50% { transform: translate(18px, -14px) scale(1.08); }
 }
 
-.splash-ring {
-  animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-}
-.splash-logo {
-  animation: floatLogo 2.4s ease-in-out infinite;
-}
-.splash-shimmer {
-  animation: shimmerBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-.splash-orb {
-  animation: orbDrift 5s ease-in-out infinite;
-}
+.splash-ring { animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
+.splash-logo { animation: floatLogo 2.4s ease-in-out infinite; }
+.splash-shimmer { animation: shimmerBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.splash-orb { animation: orbDrift 5s ease-in-out infinite; }
 </style>
 </head>
 <body class="h-dvh w-screen overflow-hidden flex">
@@ -227,7 +218,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   </header>
 
   <div style="border-color: var(--border-subtle);" class="p-3 border-b space-y-2.5">
-    <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex items-center border rounded-2xl px-3.5 py-2 gap-2.5 transition focus-within:ring-2" >
+    <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex items-center border rounded-2xl px-3.5 py-2 gap-2.5 transition focus-within:ring-2">
       <span class="text-xs opacity-60">🔍</span>
       <input type="text" id="searchRoomInput" oninput="renderRoomList()" placeholder="Cari obrolan atau grup..." style="color: var(--text-main);" class="w-full bg-transparent text-xs placeholder:opacity-50 focus:outline-none">
     </div>
@@ -256,7 +247,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     <div style="background: var(--accent-soft); border-color: var(--border-subtle);" class="w-20 h-20 rounded-3xl border flex items-center justify-center text-4xl mb-4 shadow-lg">💬</div>
     <h1 class="text-2xl font-extrabold tracking-tight mb-2">Mulai Mengobrol</h1>
     <p style="color: var(--text-muted);" class="text-xs sm:text-sm max-w-sm leading-relaxed mb-6">
-      Pilih obrolan di sebelah kiri, mulai chat privat maupun grup baru, atau buka Jefri Bot AI.
+      Riwayat chat tersimpan lokal di perangkatmu lewat IndexedDB. Pilih obrolan di kiri atau buka Jefri Bot AI.
     </p>
     <div class="flex flex-wrap justify-center gap-2.5 text-xs">
       <button type="button" onclick="openNewChatModal('private')" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 8px 20px var(--glow);" class="px-5 py-2.5 font-bold rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition">💬 Chat Privat</button>
@@ -323,7 +314,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   </div>
 </main>
 
-
 <!-- Voice / Video Call Modal -->
 <div id="callModal" class="hidden fixed inset-0 z-[90] bg-[#0b1412]/95 backdrop-blur-md flex flex-col justify-between p-5 text-white">
   <div class="flex items-center justify-between">
@@ -359,7 +349,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     <button type="button" onclick="endCall(true)" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold shadow-lg transition">☎️ Tutup</button>
   </div>
 </div>
-
 
 <!-- Delete Message Action Modal -->
 <div id="deleteMsgModal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -470,6 +459,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
     <div class="space-y-2">
       <button type="button" id="infoAliasBtn" onclick="openAliasForActivePeer()" style="background: var(--bg-elevated);" class="hidden w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-90 transition">🏷️ Ubah Nama Sebutan</button>
       <button type="button" id="infoBlockBtn" onclick="toggleBlockFromInfo()" class="hidden w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-xs rounded-2xl transition">Blokir Pengguna</button>
+      <button type="button" onclick="clearCurrentRoomLocalHistory()" style="background: var(--bg-elevated);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-90 transition">🧹 Bersihkan Riwayat Lokal Room</button>
       <button type="button" onclick="leaveCurrentRoom()" class="w-full py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs rounded-2xl transition">Keluar dari Obrolan</button>
     </div>
   </div>
@@ -483,7 +473,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
       <button type="button" onclick="closeModal('settingsModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
     </div>
 
-    <!-- Theme Switcher -->
     <div class="space-y-2.5">
       <div class="text-xs font-bold uppercase tracking-wider opacity-70">Ubah Tema</div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -506,7 +495,17 @@ input, textarea { user-select: text; -webkit-user-select: text; }
       </div>
     </div>
 
-    <!-- Block List Section -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Penyimpanan Lokal (IndexedDB)</span>
+        <span id="idbStatusBadge" style="color: var(--accent);" class="text-xs font-bold">Aktif</span>
+      </div>
+      <div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-3 rounded-2xl text-xs flex items-center justify-between">
+        <span>Riwayat chat disimpan di perangkat ini (bebas batas 5MB).</span>
+        <button type="button" onclick="clearAllLocalHistory()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 font-bold shrink-0 ml-2">Reset Riwayat</button>
+      </div>
+    </div>
+
     <div class="space-y-2.5">
       <div class="flex items-center justify-between">
         <span class="text-xs font-bold uppercase tracking-wider opacity-70">Daftar Blokir</span>
@@ -602,6 +601,189 @@ function openJefriBotPage() {
     localStorage.setItem('jefrichat_return_url', returnUrl);
   } catch (e) {}
   location.href = './jefri-bot.html?from=' + encodeURIComponent(returnUrl);
+}
+
+/* ===========================
+   INDEXEDDB LOCAL STORAGE LAYER
+   =========================== */
+const IDB_NAME = 'JefriChatDB_v19';
+const IDB_VERSION = 1;
+const IDB_STORE_MESSAGES = 'messages';
+const MAX_STORED_PER_ROOM = 300;
+let idbInstance = null;
+
+function openChatIDB() {
+  if (idbInstance) return Promise.resolve(idbInstance);
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      return reject(new Error('IndexedDB tidak didukung di browser/WebView ini.'));
+    }
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = (ev) => {
+      const db = ev.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE_MESSAGES)) {
+        const store = db.createObjectStore(IDB_STORE_MESSAGES, { keyPath: 'id' });
+        store.createIndex('by_room', 'roomId', { unique: false });
+        store.createIndex('by_room_time', ['roomId', 'time'], { unique: false });
+      }
+    };
+    req.onsuccess = (ev) => {
+      idbInstance = ev.target.result;
+      const badge = document.getElementById('idbStatusBadge');
+      if (badge) badge.innerText = 'IndexedDB Ready';
+      resolve(idbInstance);
+    };
+    req.onerror = () => {
+      const badge = document.getElementById('idbStatusBadge');
+      if (badge) badge.innerText = 'Fallback Memori';
+      reject(req.error || new Error('Gagal membuka IndexedDB'));
+    };
+  });
+}
+
+async function idbPutMessages(roomId, msgs) {
+  if (!roomId || !Array.isArray(msgs) || msgs.length === 0) return;
+  try {
+    const db = await openChatIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
+      const store = tx.objectStore(IDB_STORE_MESSAGES);
+      msgs.forEach((m) => {
+        if (!m || !m.id) return;
+        const record = {
+          id: m.id,
+          roomId: m.roomId || roomId,
+          peerId: m.peerId || null,
+          senderId: m.senderId || '',
+          senderName: m.senderName || '',
+          text: m.text || '',
+          image: m.image || null,
+          video: m.video ? null : null, // Hindari base64 video raksasa memenuhi storage lokal
+          replyTo: m.replyTo || null,
+          time: Number(m.time) || Date.now()
+        };
+        store.put(record);
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    await trimRoomMessagesIDB(roomId, MAX_STORED_PER_ROOM);
+  } catch (e) {}
+}
+
+async function trimRoomMessagesIDB(roomId, keepCount = MAX_STORED_PER_ROOM) {
+  try {
+    const db = await openChatIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
+      const store = tx.objectStore(IDB_STORE_MESSAGES);
+      const idx = store.index('by_room');
+      const req = idx.getAll(IDBKeyRange.only(roomId));
+      req.onsuccess = () => {
+        const items = (req.result || []).sort((a, b) => (a.time || 0) - (b.time || 0));
+        if (items.length > keepCount) {
+          const overflow = items.slice(0, items.length - keepCount);
+          overflow.forEach((item) => store.delete(item.id));
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function idbGetRoomMessages(roomId, limit = 60, beforeTime = null) {
+  if (!roomId) return { messages: [], hasMore: false };
+  try {
+    const db = await openChatIDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE_MESSAGES, 'readonly');
+      const store = tx.objectStore(IDB_STORE_MESSAGES);
+      const idx = store.index('by_room');
+      const req = idx.getAll(IDBKeyRange.only(roomId));
+      req.onsuccess = () => {
+        let sorted = (req.result || []).sort((a, b) => (a.time || 0) - (b.time || 0));
+        if (typeof beforeTime === 'number' && !Number.isNaN(beforeTime)) {
+          sorted = sorted.filter((m) => (m.time || 0) < beforeTime);
+        }
+        const total = sorted.length;
+        const sliced = sorted.slice(Math.max(0, total - limit));
+        resolve({
+          messages: sliced,
+          hasMore: total > sliced.length
+        });
+      };
+      req.onerror = () => resolve({ messages: [], hasMore: false });
+    });
+  } catch (e) {
+    return { messages: [], hasMore: false };
+  }
+}
+
+async function idbDeleteMessage(msgId) {
+  if (!msgId) return;
+  try {
+    const db = await openChatIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
+      tx.objectStore(IDB_STORE_MESSAGES).delete(msgId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function idbClearRoomMessages(roomId) {
+  if (!roomId) return;
+  try {
+    const db = await openChatIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
+      const store = tx.objectStore(IDB_STORE_MESSAGES);
+      const idx = store.index('by_room');
+      const req = idx.getAllKeys(IDBKeyRange.only(roomId));
+      req.onsuccess = () => {
+        (req.result || []).forEach((key) => store.delete(key));
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function idbClearAllMessages() {
+  try {
+    const db = await openChatIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
+      tx.objectStore(IDB_STORE_MESSAGES).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function clearCurrentRoomLocalHistory() {
+  if (!activeRoomId) return;
+  const rId = activeRoomId;
+  roomMessagesCache[rId] = [];
+  roomHasMoreMap[rId] = false;
+  await idbClearRoomMessages(rId);
+  scheduleRoomPreviewUpdate(rId, 'Riwayat lokal dibersihkan', Date.now());
+  closeModal('roomInfoModal');
+  renderMessages(true);
+}
+
+async function clearAllLocalHistory() {
+  if (!confirm('Hapus semua riwayat pesan lokal di perangkat ini?')) return;
+  Object.keys(roomMessagesCache).forEach((k) => { roomMessagesCache[k] = []; });
+  Object.keys(roomHasMoreMap).forEach((k) => { roomHasMoreMap[k] = false; });
+  await idbClearAllMessages();
+  rooms.forEach((r) => { r.lastMsg = 'Belum ada pesan'; });
+  saveRooms();
+  renderRoomList();
+  if (activeRoomId) renderMessages(true);
+  alert('Riwayat lokal di IndexedDB berhasil direset.');
 }
 
 async function fetchLatestServerUrl() {
@@ -703,6 +885,8 @@ function removeMessageFromUiAndCache(roomId, msgId) {
     roomMessagesCache[roomId] = roomMessagesCache[roomId].filter(m => m.id !== msgId);
   }
   renderedMsgIds.delete(msgId);
+  idbDeleteMessage(msgId);
+
   if (activeRoomId === roomId) {
     const el = document.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`);
     if (el) el.remove();
@@ -1019,8 +1203,8 @@ function renderContactsList() {
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" onclick="chatWithSavedContact('${esc(c.id)}', '${esc(c.alias || c.id)}')" style="background: var(--accent); color: var(--accent-contrast);" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold">Chat</button>
-        <button type="button" onclick="openAliasModalForId('${esc(c.id)}', '${esc(c.alias || '')}')" style="background: var(--bg-hover);" class="px-2 py-1.5 rounded-xl text-[11px] font-semibold">🏷️</button>
-        <button type="button" onclick="deleteSavedContact('${esc(c.id)}')" class="px-2 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-[11px] font-bold">✕</button>
+        <button type="button" onclick="openAliasModalForId('${esc(c.id)}', '${esc(c.alias || '')}')" style="background: var(--bg-hover);" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">🏷️</button>
+        <button type="button" onclick="deleteSavedContact('${esc(c.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-[11px] font-bold">✕</button>
       </div>
     `;
     box.appendChild(row);
@@ -1247,6 +1431,22 @@ function renderBlockedList() {
   });
 }
 
+function mergeRoomMessages(roomId, incomingList, prepend = false) {
+  if (!roomId || !Array.isArray(incomingList)) return [];
+  const current = roomMessagesCache[roomId] || [];
+  const byId = new Map();
+  if (prepend) {
+    incomingList.forEach((m) => { if (m && m.id) byId.set(m.id, m); });
+    current.forEach((m) => { if (m && m.id) byId.set(m.id, { ...byId.get(m.id), ...m }); });
+  } else {
+    current.forEach((m) => { if (m && m.id) byId.set(m.id, m); });
+    incomingList.forEach((m) => { if (m && m.id) byId.set(m.id, { ...byId.get(m.id), ...m }); });
+  }
+  const merged = Array.from(byId.values()).sort((a, b) => (a.time || 0) - (b.time || 0));
+  roomMessagesCache[roomId] = merged;
+  return merged;
+}
+
 function initRealtimeEngine() {
   const dot = document.getElementById('syncDot');
   const label = document.getElementById('syncModeLabel');
@@ -1259,7 +1459,7 @@ function initRealtimeEngine() {
 
   if (!serverUrl) {
     dot.style.background = '#f59e0b';
-    label.innerText = 'Menghubungkan';
+    label.innerText = 'Relay Lokal';
     label.style.color = '#fbbf24';
     return;
   }
@@ -1299,16 +1499,24 @@ function initRealtimeEngine() {
       label.style.color = '#f87171';
     });
 
-    socket.on('room_history', ({ roomId, messages, hasMore }) => {
+    socket.on('room_history', async ({ roomId, messages, hasMore }) => {
       if (!roomId || !Array.isArray(messages)) return;
       const filtered = messages.filter(
         (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
       );
-      roomMessagesCache[roomId] = filtered;
-      roomHasMoreMap[roomId] = Boolean(hasMore);
-
       if (filtered.length > 0) {
-        const last = filtered[filtered.length - 1];
+        await idbPutMessages(roomId, filtered);
+        mergeRoomMessages(roomId, filtered, false);
+      }
+      if (typeof hasMore === 'boolean') {
+        roomHasMoreMap[roomId] = roomHasMoreMap[roomId] || hasMore;
+      }
+
+      const activeList = (roomMessagesCache[roomId] || []).filter(
+        (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
+      );
+      if (activeList.length > 0) {
+        const last = activeList[activeList.length - 1];
         scheduleRoomPreviewUpdate(roomId, last.audio ? '🎤 Voice Note' : (last.video ? '🎬 Video' : (last.image ? '📷 Foto' : last.text)), last.time);
       }
 
@@ -1317,14 +1525,15 @@ function initRealtimeEngine() {
       }
     });
 
-    socket.on('older_messages', ({ roomId, messages, hasMore }) => {
+    socket.on('older_messages', async ({ roomId, messages, hasMore }) => {
       if (!roomId || !Array.isArray(messages)) return;
-      const existing = roomMessagesCache[roomId] || [];
-      const existingIds = new Set(existing.map((m) => m.id));
       const olderFiltered = messages.filter(
-        (m) => !existingIds.has(m.id) && !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
+        (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
       );
-      roomMessagesCache[roomId] = [...olderFiltered, ...existing];
+      if (olderFiltered.length > 0) {
+        await idbPutMessages(roomId, olderFiltered);
+        mergeRoomMessages(roomId, olderFiltered, true);
+      }
       roomHasMoreMap[roomId] = Boolean(hasMore);
 
       if (activeRoomId === roomId) {
@@ -1337,7 +1546,7 @@ function initRealtimeEngine() {
       }
     });
 
-    socket.on('new_message', (msg) => {
+    socket.on('new_message', async (msg) => {
       if (!msg || !msg.id || !msg.roomId || isMessageHiddenForMe(msg)) return;
       if (myProfile && msg.senderId !== myProfile.id && isUserBlocked(msg.senderId)) return;
 
@@ -1365,10 +1574,8 @@ function initRealtimeEngine() {
         }
       }
 
-      if (!roomMessagesCache[msg.roomId]) roomMessagesCache[msg.roomId] = [];
-      if (!roomMessagesCache[msg.roomId].some((m) => m.id === msg.id)) {
-        roomMessagesCache[msg.roomId].push(msg);
-      }
+      mergeRoomMessages(msg.roomId, [msg], false);
+      await idbPutMessages(msg.roomId, [msg]);
 
       scheduleRoomPreviewUpdate(msg.roomId, (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : msg.text)), msg.time);
 
@@ -1403,17 +1610,6 @@ function saveRooms() {
 
 function getRoomMessages(roomId) {
   return roomMessagesCache[roomId] || [];
-}
-
-function updateRoomPreview(roomId, text, time) {
-  const r = rooms.find(x => x.id === roomId);
-  if (r) {
-    r.lastMsg = text;
-    r.lastTime = time;
-    rooms.sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
-    saveRooms();
-    renderRoomList();
-  }
 }
 
 function scheduleRoomPreviewUpdate(roomId, text, time) {
@@ -1487,7 +1683,7 @@ function renderRoomList() {
   });
 }
 
-function openRoom(roomId) {
+async function openRoom(roomId) {
   activeRoomId = roomId;
   const r = rooms.find(x => x.id === roomId);
   if (!r) return;
@@ -1532,7 +1728,13 @@ function openRoom(roomId) {
   clearImageAttachment();
   refreshBlockUIForActiveRoom();
   renderRoomList();
-  renderMessages(true);
+
+  const localHistory = await idbGetRoomMessages(roomId, INITIAL_MSG_BATCH);
+  if (activeRoomId === roomId) {
+    mergeRoomMessages(roomId, localHistory.messages || [], false);
+    roomHasMoreMap[roomId] = Boolean(localHistory.hasMore);
+    renderMessages(true);
+  }
 
   if (socket && socket.connected) {
     socket.emit('join_room', { roomId, limit: INITIAL_MSG_BATCH });
@@ -1579,7 +1781,7 @@ function buildMessageElement(msg, animate = false) {
   }
 
   if (msg.replyTo) {
-    html += `<div style="border-color: var(--accent);" style="background: rgba(16, 32, 28, 0.05);" class="mb-1.5 p-2 rounded-xl border-l-4 text-xs">
+    html += `<div style="border-color: var(--accent); background: rgba(16, 32, 28, 0.05);" class="mb-1.5 p-2 rounded-xl border-l-4 text-xs">
       <div style="color: var(--accent);" class="font-bold text-[11px]">${esc(msg.replyTo.senderName)}</div>
       <div class="opacity-80 truncate">${esc(msg.replyTo.text)}</div>
     </div>`;
@@ -1674,15 +1876,33 @@ function enqueueIncomingMessage(msg) {
   });
 }
 
-function loadOlderMessagesFromServer() {
-  if (!activeRoomId || !socket || !socket.connected) return;
+async function loadOlderMessagesFromServer() {
+  if (!activeRoomId) return;
   const cached = getRoomMessages(activeRoomId);
   const oldestTime = cached.length > 0 ? cached[0].time : Date.now();
-  socket.emit('join_room', {
-    roomId: activeRoomId,
-    limit: LOAD_MORE_STEP,
-    beforeTime: oldestTime
-  });
+
+  const olderLocal = await idbGetRoomMessages(activeRoomId, LOAD_MORE_STEP, oldestTime);
+  if (olderLocal.messages && olderLocal.messages.length > 0) {
+    const filteredLocal = olderLocal.messages.filter(
+      (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
+    );
+    mergeRoomMessages(activeRoomId, filteredLocal, true);
+    roomHasMoreMap[activeRoomId] = Boolean(olderLocal.hasMore);
+    const box = document.getElementById('messagesContainer');
+    const prevHeight = box.scrollHeight;
+    const prevTop = box.scrollTop;
+    renderMessages(false);
+    box.scrollTop = prevTop + (box.scrollHeight - prevHeight);
+    return;
+  }
+
+  if (socket && socket.connected) {
+    socket.emit('join_room', {
+      roomId: activeRoomId,
+      limit: LOAD_MORE_STEP,
+      beforeTime: oldestTime
+    });
+  }
 }
 
 function renderMessages(scrollToBottom = true) {
@@ -1751,9 +1971,9 @@ function onSelectImage(e) {
   if (!f) return;
 
   if (f.type && f.type.startsWith('video/')) {
-    const maxBytes = 50 * 1024 * 1024;
+    const maxBytes = 25 * 1024 * 1024;
     if (f.size > maxBytes) {
-      alert('Ukuran video maksimal 50 MB.');
+      alert('Ukuran video maksimal 25 MB agar WebView dan relay tetap lancar.');
       e.target.value = '';
       return;
     }
@@ -1788,14 +2008,14 @@ function onSelectImage(e) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const maxW = 720;
+      const maxW = 680;
       const scale = img.width > maxW ? maxW / img.width : 1;
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       pendingVideo = null;
       pendingVideoName = '';
-      pendingImage = canvas.toDataURL('image/jpeg', 0.72);
+      pendingImage = canvas.toDataURL('image/jpeg', 0.68);
 
       const imgPrev = document.getElementById('imgThumbPreview');
       const vidPrev = document.getElementById('vidThumbPreview');
@@ -2248,7 +2468,7 @@ function bindCallSocketEvents() {
   });
 }
 
-function sendMessage() {
+async function sendMessage() {
   if (!activeRoomId || !myProfile) return;
   const room = rooms.find(x => x.id === activeRoomId);
   const peerId = getPeerIdFromRoom(room);
@@ -2258,9 +2478,10 @@ function sendMessage() {
   const text = inp.value.trim();
   if (!text && !pendingImage && !pendingVideo) return;
 
+  const targetRoomId = activeRoomId;
   const msgObj = {
     id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    roomId: activeRoomId,
+    roomId: targetRoomId,
     peerId: room && room.type === 'private' ? getPeerIdFromRoom(room) : null,
     senderId: myProfile.id,
     senderName: myProfile.name,
@@ -2276,10 +2497,11 @@ function sendMessage() {
   cancelReply();
   clearImageAttachment();
 
-  if (!roomMessagesCache[activeRoomId]) roomMessagesCache[activeRoomId] = [];
-  roomMessagesCache[activeRoomId].push(msgObj);
+  mergeRoomMessages(targetRoomId, [msgObj], false);
+  await idbPutMessages(targetRoomId, [msgObj]);
+
   const previewText = msgObj.video ? '🎬 Video' : (msgObj.image ? '📷 Foto' : msgObj.text);
-  scheduleRoomPreviewUpdate(activeRoomId, previewText, msgObj.time);
+  scheduleRoomPreviewUpdate(targetRoomId, previewText, msgObj.time);
   enqueueIncomingMessage(msgObj);
 
   const box = document.getElementById('messagesContainer');
@@ -2288,11 +2510,9 @@ function sendMessage() {
   if (socket && socket.connected) {
     socket.emit('send_message', msgObj, (ack) => {
       if (ack && ack.ok === false) {
-        alert(ack.error || 'Pesan/media gagal dikirim oleh server (kemungkinan ukuran melebihi batas server).');
+        alert(ack.error || 'Pesan/media gagal dikirim oleh relay server.');
       }
     });
-  } else {
-    alert('Koneksi Socket.IO sedang terputus. Pesan ditampilkan lokal dan akan tersinkronisasi setelah terhubung kembali.');
   }
 }
 
@@ -2419,8 +2639,11 @@ function openRoomInfoModal() {
 
 function leaveCurrentRoom() {
   if (!activeRoomId) return;
-  rooms = rooms.filter(r => r.id !== activeRoomId);
+  const leavingId = activeRoomId;
+  rooms = rooms.filter(r => r.id !== leavingId);
   saveRooms();
+  delete roomMessagesCache[leavingId];
+  idbClearRoomMessages(leavingId);
   closeModal('roomInfoModal');
   if (window.innerWidth < 768) {
     backToListMobile();
@@ -2541,6 +2764,7 @@ function dismissSplashScreen() {
 window.onload = async function() {
   const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
   applyTheme(savedTheme);
+  await openChatIDB().catch(() => {});
   await fetchLatestServerUrl();
   initRealtimeEngine();
   await ensureUniqueDeviceProfile();
@@ -2721,7 +2945,6 @@ async function downloadLightboxImage() {
     window.open(lightboxCurrentSrc, '_blank', 'noopener,noreferrer');
   }
 }
-
 </script>
 </body>
 </html>
