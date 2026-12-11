@@ -39,6 +39,15 @@
 </head>
 <body class="flex flex-col h-dvh select-none">
 
+  <!-- Banner Notifikasi Pesan Masuk -->
+  <div id="incomingToast" onclick="handleToastClick()" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 cursor-pointer">
+    <div class="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs shrink-0">💬</div>
+    <div class="min-w-0 flex-1">
+      <div id="toastTitle" class="font-bold text-xs truncate">Pesan Baru</div>
+      <div id="toastBody" class="text-[11px] text-slate-300 truncate">-</div>
+    </div>
+  </div>
+
   <!-- Header Utama -->
   <header style="background: var(--bg-panel); border-color: var(--border-subtle);" class="border-b px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-xs">
     <div class="flex items-center gap-2.5 min-w-0">
@@ -54,18 +63,24 @@
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
-      <button type="button" onclick="openJeffBotModal()" title="Jeff Bot AI" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-base hover:bg-slate-100 transition">🤖</button>
+      <button type="button" onclick="openJeffBotModal()" title="Jeff Bot" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-base hover:bg-slate-100 transition">🤖</button>
+      <button type="button" onclick="openGroupModal()" title="Grup" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold hover:bg-slate-100 transition">👥</button>
       <button type="button" onclick="openAddContactModal()" title="Chat Baru" style="background: var(--accent); color: var(--accent-contrast);" class="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold shadow-xs hover:opacity-95 transition">＋</button>
-      <button type="button" onclick="openProfileModal()" title="Akun &amp; Pengaturan" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-slate-100 transition">⚙️</button>
+      <button type="button" onclick="openProfileModal()" title="Akun" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-slate-100 transition">⚙️</button>
     </div>
   </header>
 
   <!-- Kontainer Utama -->
   <main class="flex-1 flex min-h-0 overflow-hidden">
-    <!-- Daftar Obrolan -->
+    <!-- Sidebar Daftar Chat & Grup -->
     <aside id="sidebarPane" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="w-full md:w-80 border-r flex flex-col min-h-0">
-      <div class="p-3 border-b" style="border-color: var(--border-subtle);">
-        <input id="searchContactInput" oninput="renderChatList()" type="text" placeholder="Cari obrolan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
+      <div class="p-3 border-b space-y-2" style="border-color: var(--border-subtle);">
+        <input id="searchContactInput" oninput="renderChatList()" type="text" placeholder="Cari obrolan atau grup..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-full text-[11px] font-bold" style="background: var(--bg-elevated);">
+          <button type="button" id="tabAllBtn" onclick="setListFilter('all')" style="background: var(--accent); color: var(--accent-contrast);" class="py-1 rounded-full">Semua</button>
+          <button type="button" id="tabDirectBtn" onclick="setListFilter('direct')" style="color: var(--text-muted);" class="py-1 rounded-full">Chat</button>
+          <button type="button" id="tabGroupBtn" onclick="setListFilter('group')" style="color: var(--text-muted);" class="py-1 rounded-full">Grup</button>
+        </div>
       </div>
 
       <div id="chatListContainer" class="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1"></div>
@@ -77,15 +92,12 @@
         <div class="w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-xs" style="background: var(--bg-panel); border: 1px solid var(--border-subtle);">💬</div>
         <h2 class="font-bold text-base">Mulai Obrolan</h2>
         <p style="color: var(--text-muted);" class="text-xs max-w-xs leading-relaxed">
-          Pilih kontak di samping atau tambahkan seri teman untuk mulai berkirim pesan.
+          Pesan masuk otomatis memunculkan obrolan dan notifikasi. Riwayat dan berkas tersimpan di perangkatmu.
         </p>
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="openAddContactModal()" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 py-2.5 rounded-full text-xs font-bold shadow-xs">
-            + Chat Baru
-          </button>
-          <button type="button" onclick="openJeffBotModal()" style="background: var(--bg-panel); border: 1px solid var(--border-subtle);" class="px-4 py-2.5 rounded-full text-xs font-bold">
-            🤖 Tanya Jeff Bot
-          </button>
+        <div class="flex flex-wrap justify-center gap-2 pt-1">
+          <button type="button" onclick="openAddContactModal()" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 py-2 rounded-full text-xs font-bold">+ Chat Baru</button>
+          <button type="button" onclick="openGroupModal()" style="background: var(--bg-panel); border: 1px solid var(--border-subtle);" class="px-4 py-2 rounded-full text-xs font-bold">👥 Buat / Gabung Grup</button>
+          <button type="button" onclick="openJeffBotModal()" style="background: var(--bg-panel); border: 1px solid var(--border-subtle);" class="px-4 py-2 rounded-full text-xs font-bold">🤖 Jeff Bot</button>
         </div>
       </div>
 
@@ -98,15 +110,15 @@
               <div id="activePeerId" style="color: var(--text-muted);" class="text-[11px] font-mono truncate">-</div>
             </div>
           </div>
-          <button type="button" onclick="renameActiveContact()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-3 py-1.5 rounded-full text-[11px] font-semibold">Edit Nama</button>
+          <button type="button" onclick="renameActiveRoom()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-3 py-1.5 rounded-full text-[11px] font-semibold">Edit Nama</button>
         </div>
 
         <div id="messagesContainer" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2.5 select-text"></div>
 
         <form onsubmit="handleSendForm(event)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="p-3 border-t flex items-center gap-2 shrink-0">
-          <label title="Kirim Foto" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer text-sm shrink-0 hover:bg-slate-100">
+          <label title="Kirim File atau Foto" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer text-sm shrink-0 hover:bg-slate-100">
             📎
-            <input id="fileAttachInput" type="file" accept="image/*" class="hidden" onchange="handleAttachFile(event)" />
+            <input id="fileAttachInput" type="file" accept="*/*" class="hidden" onchange="handleAttachFile(event)" />
           </label>
           <input id="messageInput" type="text" autocomplete="off" placeholder="Ketik pesan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-4 py-2.5 border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
           <button type="submit" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 h-10 rounded-full font-bold text-xs shrink-0 shadow-xs">Kirim</button>
@@ -115,29 +127,63 @@
     </section>
   </main>
 
-  <!-- Modal Jeff Bot AI -->
+  <!-- Modal Jeff Bot -->
   <div id="jeffBotModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md h-[82dvh] max-h-[640px] rounded-3xl flex flex-col overflow-hidden shadow-xl">
+    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md h-[84dvh] max-h-[660px] rounded-3xl flex flex-col overflow-hidden shadow-xl">
       <div style="border-color: var(--border-subtle);" class="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-full flex items-center justify-center text-base bg-sky-100">🤖</div>
           <div>
-            <div class="font-bold text-sm">Jeff Bot AI</div>
-            <div style="color: var(--text-muted);" class="text-[11px]">Asisten obrolan cerdas</div>
+            <div class="font-bold text-sm">Jeff Bot</div>
+            <div id="botModelStatus" style="color: var(--text-muted);" class="text-[11px]">Asisten JeffriChat</div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" onclick="clearJeffBotChat()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-2.5 py-1 rounded-full text-[11px] font-semibold">Bersihkan</button>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="toggleBotSettings()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-2.5 py-1 rounded-full text-[11px] font-semibold">Kunci AI</button>
+          <button type="button" onclick="clearJeffBotChat()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-2.5 py-1 rounded-full text-[11px] font-semibold">Hapus</button>
           <button type="button" onclick="closeModal('jeffBotModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-full text-xs font-bold">✕</button>
+        </div>
+      </div>
+
+      <div id="botApiSettingsBox" class="hidden px-4 py-3 border-b bg-sky-50/70 space-y-2 text-xs shrink-0" style="border-color: var(--border-subtle);">
+        <div class="font-bold text-slate-700">Kunci Mesin Jeff Bot (Opsional)</div>
+        <input id="geminiApiKeyInput" type="password" placeholder="Masukkan kunci AI..." class="w-full px-3 py-2 rounded-xl border bg-white text-xs focus:outline-none" style="border-color: var(--border-subtle);" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="saveGeminiApiKey()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3 py-1 rounded-full text-[11px] font-bold">Simpan</button>
         </div>
       </div>
 
       <div id="jeffBotMessages" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2.5 select-text" style="background: var(--bg-app);"></div>
 
       <form onsubmit="handleJeffBotSend(event)" style="border-color: var(--border-subtle);" class="p-3 border-t flex items-center gap-2 shrink-0">
-        <input id="jeffBotInput" type="text" autocomplete="off" placeholder="Tanya sesuatu ke Jeff Bot..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-4 py-2.5 border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
+        <input id="jeffBotInput" type="text" autocomplete="off" placeholder="Tanya apa saja ke Jeff Bot..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-4 py-2.5 border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
         <button type="submit" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 h-10 rounded-full font-bold text-xs shrink-0">Kirim</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Grup -->
+  <div id="groupModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Grup Obrolan</h3>
+        <button type="button" onclick="closeModal('groupModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-full text-xs font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3 rounded-2xl space-y-2" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+          <div class="font-bold">Buat Grup Baru</div>
+          <input id="newGroupNameInput" type="text" placeholder="Nama grup..." class="w-full px-3 py-2 rounded-xl border bg-white text-xs focus:outline-none" style="border-color: var(--border-subtle);" />
+          <input id="newGroupMembersInput" type="text" placeholder="Seri anggota (pisah koma, opsional): JFR-..." class="w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs focus:outline-none" style="border-color: var(--border-subtle);" />
+          <button type="button" onclick="createNewGroup()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2 rounded-full font-bold">Buat Grup</button>
+        </div>
+
+        <div class="p-3 rounded-2xl space-y-2" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+          <div class="font-bold">Gabung dengan Kode Grup</div>
+          <input id="joinGroupCodeInput" type="text" placeholder="Contoh: GRP-ABC123" class="w-full px-3 py-2 rounded-xl border bg-white font-mono uppercase text-xs focus:outline-none" style="border-color: var(--border-subtle);" />
+          <button type="button" onclick="joinExistingGroup()" style="background: var(--bg-hover);" class="w-full py-2 rounded-full font-bold">Gabung Grup</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -176,7 +222,7 @@
           <span id="profileSeriesDisplay" style="color: var(--accent);" class="font-mono font-extrabold text-sm">-</span>
           <button type="button" onclick="copyMySeriesId()" style="background: var(--bg-hover);" class="px-3 py-1 rounded-full text-[11px] font-bold">Salin</button>
         </div>
-        <div style="color: var(--text-muted);" class="text-[11px] pt-1">Catat seri dan password agar akun bisa dipulihkan kapan saja.</div>
+        <div style="color: var(--text-muted);" class="text-[11px] pt-1">Simpan seri dan password untuk masuk kembali setelah reset atau ganti perangkat.</div>
       </div>
 
       <div class="space-y-2">
@@ -261,8 +307,9 @@
 
     let sbPendingChannel = null;
     let sbBroadcastChannel = null;
+    let sbPollTimer = null;
 
-    const IDB_NAME = 'JefriChatApp_Store';
+    const IDB_NAME = 'JefriChatApp_Store_V3';
     const IDB_VERSION = 1;
     let idb = null;
 
@@ -272,8 +319,7 @@
         req.onupgradeneeded = (e) => {
           const database = e.target.result;
           if (!database.objectStoreNames.contains('messages')) {
-            const msgStore = database.createObjectStore('messages', { keyPath: 'id' });
-            msgStore.createIndex('peerId', 'peerId', { unique: false });
+            database.createObjectStore('messages', { keyPath: 'id' });
           }
           if (!database.objectStoreNames.contains('contacts')) {
             database.createObjectStore('contacts', { keyPath: 'id' });
@@ -335,13 +381,58 @@
     let allMessages = [];
     let botMessages = [];
     let activePeerId = null;
+    let listFilter = 'all';
     let currentSeriesMode = 'new';
     let seriesAllowClose = false;
+    let toastTargetId = null;
+    let toastTimeout = null;
+    const seenEventIds = new Set();
 
     try {
       myProfile = JSON.parse(localStorage.getItem('jefrichat_profile') || 'null');
     } catch (_) {
       myProfile = null;
+    }
+
+    function playNotifSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.17);
+      } catch (_) {}
+    }
+
+    function showIncomingToast(title, body, targetId) {
+      toastTargetId = targetId;
+      const el = document.getElementById('incomingToast');
+      document.getElementById('toastTitle').innerText = title || 'Pesan Baru';
+      document.getElementById('toastBody').innerText = body || '';
+      el.classList.remove('hidden');
+      playNotifSound();
+
+      if (window.Notification && Notification.permission === 'granted' && document.hidden) {
+        new Notification(title || 'Pesan Baru', { body: body || '' });
+      }
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3800);
+    }
+
+    function handleToastClick() {
+      document.getElementById('incomingToast').classList.add('hidden');
+      if (toastTargetId) openChatWith(toastTargetId);
     }
 
     function setConnectionBadge(online, label) {
@@ -366,12 +457,28 @@
       return `JFR-${rand}${suffix}`;
     }
 
+    function generateGroupId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let rand = '';
+      for (let i = 0; i < 6; i++) {
+        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return `GRP-${rand}`;
+    }
+
     async function sha256Hex(text) {
       const buf = new TextEncoder().encode(String(text));
       const hashBuf = await crypto.subtle.digest('SHA-256', buf);
       return Array.from(new Uint8Array(hashBuf))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');
+    }
+
+    function formatFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
     }
 
     function closeModal(id) {
@@ -464,7 +571,7 @@
         btn.disabled = false;
         btn.innerText = 'Simpan & Mulai';
         regenerateNewSeriesCandidate();
-        errEl.innerText = 'Seri sudah dipakai, otomatis diacak ulang. Klik Simpan & Mulai lagi.';
+        errEl.innerText = 'Seri sudah dipakai, diacak ulang. Klik Simpan & Mulai lagi.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -494,6 +601,9 @@
       document.getElementById('newSeriesPassInput').value = '';
       seriesAllowClose = true;
       closeModal('seriesAuthModal');
+      if (window.Notification && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
       await activateUserSession();
     }
 
@@ -549,40 +659,90 @@
     }
 
     // Kurir Supabase: simpan sementara di pending_events -> kirim saat online -> langsung hapus
-    async function ensureContactExists(peerId, fallbackName = '') {
-      const pid = String(peerId || '').trim().toUpperCase();
-      if (!pid || (myProfile && pid === myProfile.id)) return;
-      let existing = contacts.find((c) => c.id === pid);
+    async function ensureRoomInList(roomId, fallbackName = '', isGroup = false, members = []) {
+      const rid = String(roomId || '').trim().toUpperCase();
+      if (!rid || (myProfile && rid === myProfile.id)) return;
+      let existing = contacts.find((c) => c.id === rid);
       if (!existing) {
-        existing = { id: pid, name: fallbackName || pid, updatedAt: Date.now() };
+        existing = {
+          id: rid,
+          name: fallbackName || rid,
+          isGroup: Boolean(isGroup || rid.startsWith('GRP-')),
+          members: Array.isArray(members) ? members : [],
+          unread: 0,
+          updatedAt: Date.now()
+        };
         contacts.push(existing);
         await idbPut('contacts', existing);
-      } else if (fallbackName && existing.name === existing.id) {
-        existing.name = fallbackName;
-        existing.updatedAt = Date.now();
+      } else {
+        if (fallbackName && existing.name === existing.id) existing.name = fallbackName;
+        if (Array.isArray(members) && members.length > 0) {
+          existing.members = Array.from(new Set([...(existing.members || []), ...members]));
+        }
         await idbPut('contacts', existing);
       }
+      return existing;
     }
 
     async function handleIncomingCourierEvent(eventType, payload, pendingRowId = null) {
+      const dedupKey = `${eventType}:${payload?.id || payload?.msgId || pendingRowId || Math.random()}`;
+      if (seenEventIds.has(dedupKey)) {
+        if (pendingRowId && sbCourier) {
+          await sbCourier.from('pending_events').delete().eq('id', pendingRowId);
+        }
+        return;
+      }
+      seenEventIds.add(dedupKey);
+
       if (eventType === 'new_message' && payload && payload.id) {
         const senderId = String(payload.senderId || '').trim().toUpperCase();
+        const isGroupMsg = Boolean(payload.isGroup || (payload.groupId && String(payload.groupId).startsWith('GRP-')));
+        const threadId = isGroupMsg ? String(payload.groupId).trim().toUpperCase() : senderId;
+
+        if (myProfile && senderId === myProfile.id) {
+          if (pendingRowId && sbCourier) {
+            await sbCourier.from('pending_events').delete().eq('id', pendingRowId);
+          }
+          return;
+        }
+
+        const roomObj = await ensureRoomInList(
+          threadId,
+          isGroupMsg ? (payload.groupName || threadId) : (payload.senderName || senderId),
+          isGroupMsg,
+          payload.members || []
+        );
+
         const normalizedMsg = {
           ...payload,
-          peerId: senderId,
+          peerId: threadId,
           time: Number(payload.time) || Date.now()
         };
 
-        await ensureContactExists(senderId, payload.senderName || senderId);
         await idbPut('messages', normalizedMsg);
-
         if (!allMessages.some((m) => m.id === normalizedMsg.id)) {
           allMessages.push(normalizedMsg);
         }
 
+        if (roomObj) {
+          roomObj.updatedAt = normalizedMsg.time;
+          if (activePeerId !== threadId) {
+            roomObj.unread = (roomObj.unread || 0) + 1;
+          }
+          await idbPut('contacts', roomObj);
+        }
+
         renderChatList();
-        if (activePeerId === senderId) {
+        if (activePeerId === threadId) {
           renderMessages();
+        } else {
+          const senderLabel = isGroupMsg
+            ? `${payload.senderName || senderId} di ${payload.groupName || threadId}`
+            : (payload.senderName || senderId);
+          const snippet = normalizedMsg.image
+            ? '📷 Mengirim foto'
+            : (normalizedMsg.file ? `📎 ${normalizedMsg.file.name || 'Mengirim file'}` : (normalizedMsg.text || 'Pesan baru'));
+          showIncomingToast(senderLabel, snippet, threadId);
         }
       } else if (eventType === 'message_deleted' && payload && payload.msgId) {
         await idbDelete('messages', payload.msgId);
@@ -625,7 +785,9 @@
         await sbCourier.removeChannel(sbBroadcastChannel);
         sbBroadcastChannel = null;
       }
+      clearInterval(sbPollTimer);
 
+      setConnectionBadge(true, 'Online');
       await flushPendingQueue(uid);
 
       sbPendingChannel = sbCourier
@@ -647,13 +809,7 @@
             );
           }
         )
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            setConnectionBadge(true, 'Online');
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            setConnectionBadge(false, 'Terputus');
-          }
-        });
+        .subscribe();
 
       sbBroadcastChannel = sbCourier
         .channel(`courier-user-${uid}`)
@@ -662,10 +818,16 @@
           await handleIncomingCourierEvent(payload.eventType, payload.data, null);
         })
         .subscribe();
+
+      sbPollTimer = setInterval(() => {
+        if (!document.hidden) {
+          flushPendingQueue(uid);
+        }
+      }, 2500);
     }
 
-    async function sendCourierPayload(targetPeerId, eventType, dataObj) {
-      const targetId = String(targetPeerId || '').trim().toUpperCase();
+    async function sendCourierPayload(targetRecipientId, eventType, dataObj) {
+      const targetId = String(targetRecipientId || '').trim().toUpperCase();
       if (!sbCourier || !targetId) return;
 
       await sbCourier.from('pending_events').insert({
@@ -675,17 +837,83 @@
       });
     }
 
-    // Jeff Bot AI bawaan (bebas Not Found)
+    // Grup
+    function openGroupModal() {
+      document.getElementById('newGroupNameInput').value = '';
+      document.getElementById('newGroupMembersInput').value = '';
+      document.getElementById('joinGroupCodeInput').value = '';
+      document.getElementById('groupModal').classList.remove('hidden');
+    }
+
+    async function createNewGroup() {
+      if (!myProfile) return;
+      const gName = (document.getElementById('newGroupNameInput').value || '').trim();
+      if (!gName) return alert('Masukkan nama grup.');
+
+      const rawMembers = (document.getElementById('newGroupMembersInput').value || '')
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter((s) => s && s !== myProfile.id);
+
+      const members = Array.from(new Set([myProfile.id, ...rawMembers]));
+      const gid = generateGroupId();
+
+      await ensureRoomInList(gid, gName, true, members);
+      closeModal('groupModal');
+      setListFilter('group');
+      openChatWith(gid);
+    }
+
+    async function joinExistingGroup() {
+      const rawCode = (document.getElementById('joinGroupCodeInput').value || '').trim().toUpperCase();
+      if (!rawCode) return alert('Masukkan kode grup.');
+      const gid = rawCode.startsWith('GRP-') ? rawCode : `GRP-${rawCode}`;
+
+      await ensureRoomInList(gid, gid, true, myProfile ? [myProfile.id] : []);
+      closeModal('groupModal');
+      setListFilter('group');
+      openChatWith(gid);
+    }
+
+    // Jeff Bot (Identitas murni JeffriChat)
+    function toggleBotSettings() {
+      const box = document.getElementById('botApiSettingsBox');
+      box.classList.toggle('hidden');
+      const savedKey = localStorage.getItem('jeffbot_engine_key') || '';
+      document.getElementById('geminiApiKeyInput').value = savedKey;
+    }
+
+    function saveGeminiApiKey() {
+      const key = (document.getElementById('geminiApiKeyInput').value || '').trim();
+      if (key) {
+        localStorage.setItem('jeffbot_engine_key', key);
+        alert('Kunci mesin Jeff Bot disimpan di perangkat ini.');
+      } else {
+        localStorage.removeItem('jeffbot_engine_key');
+        alert('Kunci mesin Jeff Bot dihapus.');
+      }
+      updateBotModelStatus();
+      document.getElementById('botApiSettingsBox').classList.add('hidden');
+    }
+
+    function updateBotModelStatus() {
+      const el = document.getElementById('botModelStatus');
+      if (!el) return;
+      const hasKey = Boolean(localStorage.getItem('jeffbot_engine_key'));
+      el.innerText = hasKey ? 'AI Aktif · Mode Terhubung' : 'AI Aktif · Mode Cepat';
+    }
+
     async function openJeffBotModal() {
+      updateBotModelStatus();
       if (botMessages.length === 0) {
-        const greeting = {
-          id: 'BOT-GREET-1',
+        const greet = {
+          id: 'BOT-GREET-' + Date.now(),
           from: 'bot',
-          text: 'Halo! Aku Jeff Bot AI. Ada yang bisa kubantu hari ini?',
+          text: 'Halo! Aku Jeff Bot, asisten AI resmi di JefriChat. Ada yang mau kamu tanyakan atau bahas hari ini?',
           time: Date.now()
         };
-        botMessages.push(greeting);
-        await idbPut('bot_messages', greeting);
+        botMessages.push(greet);
+        await idbPut('bot_messages', greet);
       }
       document.getElementById('jeffBotModal').classList.remove('hidden');
       renderJeffBotMessages();
@@ -697,18 +925,73 @@
       await openJeffBotModal();
     }
 
-    function generateJeffBotReply(promptText) {
+    async function askJeffBotAI(promptText) {
+      const apiKey = (localStorage.getItem('jeffbot_engine_key') || '').trim();
+      if (apiKey) {
+        try {
+          const historyContents = botMessages
+            .filter((m) => m.id !== 'BOT-THINKING')
+            .slice(-8)
+            .map((m) => ({
+              role: m.from === 'user' ? 'user' : 'model',
+              parts: [{ text: m.text }]
+            }));
+
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: {
+                  parts: [{
+                    text: 'Kamu adalah Jeff Bot, asisten AI bawaan aplikasi JefriChat. Jangan pernah menyebut nama model eksternal atau platform lain—kamu adalah AI milik JefriChat. Jawab dengan jelas, santai, cerdas, dan membantu dalam bahasa Indonesia.'
+                  }]
+                },
+                contents: historyContents
+              })
+            }
+          );
+
+          const data = await resp.json();
+          const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (aiText) {
+            return aiText
+              .replace(/\bgemini\b/gi, 'Jeff Bot')
+              .replace(/\bgoogle\b/gi, 'JefriChat')
+              .trim();
+          }
+          if (data?.error?.message) {
+            return 'Jeff Bot sedang kesulitan terhubung ke layanan AI. Coba periksa kunci atau koneksi kamu.';
+          }
+        } catch (_) {
+          return 'Koneksi ke layanan Jeff Bot terganggu. Coba lagi sebentar ya.';
+        }
+      }
+
       const q = promptText.toLowerCase().trim();
+      if (/siapa kamu|kamu siapa|nama kamu/.test(q)) {
+        return 'Aku Jeff Bot, asisten AI di JefriChat. Siap bantu jawab pertanyaan, cari ide, atau nemenin ngobrol.';
+      }
+      if (/jam|tanggal|hari ini/.test(q)) {
+        return `Sekarang pukul ${new Date().toLocaleTimeString('id-ID')} WIB, ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`;
+      }
+      if (/hitung|berapa|\d+\s*[\+\-\*\/]\s*\d+/.test(q)) {
+        const mathMatch = q.match(/([0-9\.\+\-\*\/\(\)\s]+)/);
+        if (mathMatch) {
+          try {
+            const safeExpr = mathMatch[1].replace(/[^0-9\.\+\-\*\/\(\)\s]/g, '');
+            const result = Function(`"use strict"; return (${safeExpr})`)();
+            if (typeof result === 'number' && !Number.isNaN(result)) {
+              return `Hasilnya **${result}**.`;
+            }
+          } catch (_) {}
+        }
+      }
       if (/halo|hai|hi|pagi|siang|sore|malam/.test(q)) {
-        return 'Halo! Senang ngobrol denganmu. Mau bahas apa nih?';
+        return 'Halo! Ada yang bisa Jeff Bot bantu hari ini?';
       }
-      if (/seri|password|akun|login/.test(q)) {
-        return 'Seri akunmu bisa kamu lihat di menu Akun (⚙️). Pastikan seri dan password disimpan supaya gampang login lagi kalau ganti atau reset perangkat.';
-      }
-      if (q.includes('?') || q.endsWith('kah') || q.endsWith('apa')) {
-        return `Pertanyaan bagus soal "${promptText}". Coba beri tahu detail konteksnya biar aku bisa bantu jawab lebih tepat!`;
-      }
-      return `Siap, aku sudah mencatat pesanmu: "${promptText}". Mau kita lanjutkan atau bahas hal lain?`;
+      return `Jeff Bot menangkap pertanyaanmu tentang "${promptText}". Mau dibahas lebih detail?`;
     }
 
     async function handleJeffBotSend(e) {
@@ -728,17 +1011,22 @@
       await idbPut('bot_messages', userMsg);
       renderJeffBotMessages();
 
-      setTimeout(async () => {
-        const botMsg = {
-          id: 'BOT-A-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          from: 'bot',
-          text: generateJeffBotReply(text),
-          time: Date.now()
-        };
-        botMessages.push(botMsg);
-        await idbPut('bot_messages', botMsg);
-        renderJeffBotMessages();
-      }, 280);
+      const thinkingId = 'BOT-THINKING';
+      botMessages.push({ id: thinkingId, from: 'bot', text: 'Sedang berpikir...', time: Date.now() });
+      renderJeffBotMessages();
+
+      const replyText = await askJeffBotAI(text);
+      botMessages = botMessages.filter((m) => m.id !== thinkingId);
+
+      const botMsg = {
+        id: 'BOT-A-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        from: 'bot',
+        text: replyText,
+        time: Date.now()
+      };
+      botMessages.push(botMsg);
+      await idbPut('bot_messages', botMsg);
+      renderJeffBotMessages();
     }
 
     function renderJeffBotMessages() {
@@ -748,7 +1036,7 @@
         const isUser = m.from === 'user';
         return `
           <div class="flex flex-col ${isUser ? 'items-end' : 'items-start'}">
-            <div style="background: ${isUser ? 'var(--accent)' : 'var(--bg-panel)'}; color: ${isUser ? 'var(--accent-contrast)' : 'var(--text-main)'}; border: 1px solid var(--border-subtle);" class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed shadow-2xs">
+            <div style="background: ${isUser ? 'var(--accent)' : 'var(--bg-panel)'}; color: ${isUser ? 'var(--accent-contrast)' : 'var(--text-main)'}; border: 1px solid var(--border-subtle);" class="max-w-[84%] px-3.5 py-2.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed shadow-2xs">
               ${escapeHtml(m.text)}
             </div>
           </div>
@@ -757,7 +1045,27 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // Kontak & Obrolan
+    // Kontak, Grup & Kirim Pesan / File
+    function setListFilter(mode) {
+      listFilter = mode;
+      const btns = {
+        all: document.getElementById('tabAllBtn'),
+        direct: document.getElementById('tabDirectBtn'),
+        group: document.getElementById('tabGroupBtn')
+      };
+      Object.entries(btns).forEach(([k, btn]) => {
+        if (!btn) return;
+        if (k === mode) {
+          btn.style.background = 'var(--accent)';
+          btn.style.color = 'var(--accent-contrast)';
+        } else {
+          btn.style.background = 'transparent';
+          btn.style.color = 'var(--text-muted)';
+        }
+      });
+      renderChatList();
+    }
+
     function openAddContactModal() {
       document.getElementById('newContactIdInput').value = '';
       document.getElementById('newContactNameInput').value = '';
@@ -781,16 +1089,16 @@
       if (!rawId) return alert('Masukkan seri tujuan.');
       if (myProfile && rawId === myProfile.id) return alert('Tidak bisa menambah seri sendiri.');
 
-      await ensureContactExists(rawId, rawName || rawId);
+      await ensureRoomInList(rawId, rawName || rawId, rawId.startsWith('GRP-'));
       closeModal('addContactModal');
       renderChatList();
       openChatWith(rawId);
     }
 
-    async function renameActiveContact() {
+    async function renameActiveRoom() {
       if (!activePeerId) return;
       const c = contacts.find((x) => x.id === activePeerId);
-      const nextName = prompt('Nama kontak:', c ? c.name : activePeerId);
+      const nextName = prompt('Nama baru:', c ? c.name : activePeerId);
       if (nextName === null) return;
       const cleanName = nextName.trim() || activePeerId;
       if (c) {
@@ -802,16 +1110,22 @@
       }
     }
 
-    function openChatWith(peerId) {
+    async function openChatWith(peerId) {
       activePeerId = String(peerId).trim().toUpperCase();
       const c = contacts.find((x) => x.id === activePeerId);
-      const label = c ? c.name : activePeerId;
+      if (c && c.unread) {
+        c.unread = 0;
+        await idbPut('contacts', c);
+      }
 
+      const label = c ? c.name : activePeerId;
       document.getElementById('emptyChatState').classList.add('hidden');
       document.getElementById('activeChatBox').classList.remove('hidden');
       document.getElementById('activePeerName').innerText = label;
       document.getElementById('activePeerId').innerText = activePeerId;
-      document.getElementById('activePeerAvatar').innerText = label.slice(0, 2).toUpperCase();
+      document.getElementById('activePeerAvatar').innerText = (c?.isGroup || activePeerId.startsWith('GRP-'))
+        ? '👥'
+        : label.slice(0, 2).toUpperCase();
 
       if (window.innerWidth < 768) {
         document.getElementById('sidebarPane').classList.add('hidden');
@@ -838,38 +1152,65 @@
       if (!container) return;
 
       const sorted = [...contacts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      const filtered = sorted.filter((c) =>
-        c.id.toLowerCase().includes(q) || (c.name || '').toLowerCase().includes(q)
-      );
+      const filtered = sorted.filter((c) => {
+        const isGrp = Boolean(c.isGroup || c.id.startsWith('GRP-'));
+        if (listFilter === 'group' && !isGrp) return false;
+        if (listFilter === 'direct' && isGrp) return false;
+        return c.id.toLowerCase().includes(q) || (c.name || '').toLowerCase().includes(q);
+      });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div style="color: var(--text-muted);" class="text-center text-xs py-10 px-4">Belum ada obrolan.<br>Tekan <b>＋</b> untuk memulai.</div>`;
+        container.innerHTML = `<div style="color: var(--text-muted);" class="text-center text-xs py-10 px-4">Belum ada obrolan.<br>Tekan <b>＋</b> untuk chat atau <b>👥</b> untuk grup.</div>`;
         return;
       }
 
       container.innerHTML = filtered.map((c) => {
+        const isGrp = Boolean(c.isGroup || c.id.startsWith('GRP-'));
         const peerMsgs = allMessages.filter((m) => m.peerId === c.id).sort((a, b) => a.time - b.time);
         const lastMsg = peerMsgs[peerMsgs.length - 1];
         const preview = lastMsg
-          ? (lastMsg.image ? '📷 Foto' : (lastMsg.text || ''))
-          : 'Ketuk untuk mengobrol';
+          ? (lastMsg.image ? '📷 Foto' : (lastMsg.file ? `📎 ${lastMsg.file.name || 'File'}` : (lastMsg.text || '')))
+          : (isGrp ? 'Grup siap dipakai' : 'Ketuk untuk mengobrol');
         const isActive = activePeerId === c.id;
+        const badgeHtml = c.unread > 0
+          ? `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-sky-600 text-white">${c.unread}</span>`
+          : '';
 
         return `
           <button type="button" onclick="openChatWith('${c.id}')" style="background: ${isActive ? '#e0f2fe' : 'transparent'};" class="w-full text-left p-3 rounded-2xl flex items-center gap-3 hover:bg-slate-100 transition">
             <div class="w-11 h-11 rounded-full flex items-center justify-center font-bold text-xs shrink-0" style="background: ${isActive ? 'var(--accent)' : '#e2e8f0'}; color: ${isActive ? '#ffffff' : '#334155'};">
-              ${(c.name || c.id).slice(0, 2).toUpperCase()}
+              ${isGrp ? '👥' : (c.name || c.id).slice(0, 2).toUpperCase()}
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="font-bold text-xs truncate">${escapeHtml(c.name || c.id)}</span>
-                <span style="color: var(--text-muted);" class="text-[10px] font-mono shrink-0">${c.id}</span>
+                ${badgeHtml}
               </div>
               <div style="color: var(--text-muted);" class="text-[11px] truncate mt-0.5">${escapeHtml(preview)}</div>
             </div>
           </button>
         `;
       }).join('');
+    }
+
+    function renderFileAttachmentHtml(fileObj, isMine) {
+      if (!fileObj || !fileObj.dataUrl) return '';
+      const safeName = escapeHtml(fileObj.name || 'Berkas');
+      const safeSize = escapeHtml(formatFileSize(fileObj.size));
+      const safeUrl = escapeHtml(fileObj.dataUrl);
+      const boxStyle = isMine
+        ? 'background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.28);'
+        : 'background: #f8fafc; border-color: rgba(15,23,42,0.1);';
+
+      return `
+        <a href="${safeUrl}" download="${safeName}" style="${boxStyle}" class="flex items-center gap-2.5 p-2.5 rounded-xl border no-underline text-inherit hover:opacity-90 transition">
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center text-base shrink-0 bg-sky-100 text-sky-700">📄</div>
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-xs truncate">${safeName}</div>
+            <div class="text-[10px] opacity-75">${safeSize} · Unduh</div>
+          </div>
+        </a>
+      `;
     }
 
     function renderMessages() {
@@ -885,13 +1226,20 @@
         return;
       }
 
+      const activeRoom = contacts.find((x) => x.id === activePeerId);
+      const isGrp = Boolean(activeRoom?.isGroup || activePeerId.startsWith('GRP-'));
+
       box.innerHTML = list.map((m) => {
         const isMine = myProfile && m.senderId === myProfile.id;
         const timeStr = new Date(m.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const fileHtml = m.file ? renderFileAttachmentHtml(m.file, isMine) : '';
+
         return `
           <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
             <div style="background: ${isMine ? 'var(--accent)' : 'var(--bubble-other)'}; color: ${isMine ? 'var(--accent-contrast)' : 'var(--text-main)'}; border: 1px solid ${isMine ? 'transparent' : 'var(--border-subtle)'};" class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs space-y-1.5 shadow-2xs">
+              ${(!isMine && isGrp) ? `<div class="text-[10px] font-bold opacity-75">${escapeHtml(m.senderName || m.senderId)}</div>` : ''}
               ${m.image ? `<img src="${m.image}" alt="Foto" class="rounded-xl max-h-60 object-contain" />` : ''}
+              ${fileHtml}
               ${m.text ? `<div class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>` : ''}
               <div class="flex items-center justify-end gap-2 text-[10px] opacity-75">
                 <span>${timeStr}</span>
@@ -916,41 +1264,61 @@
       await dispatchOutgoingMessage({ text });
     }
 
-    async function handleAttachFile(e) {
+    function handleAttachFile(e) {
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file || !activePeerId || !myProfile) return;
 
       if (file.size > 1.5 * 1024 * 1024) {
-        alert('Ukuran foto maksimal 1.5 MB.');
+        alert('Ukuran file atau foto maksimal 1.5 MB.');
         return;
       }
 
+      const isImage = file.type && file.type.startsWith('image/');
       const reader = new FileReader();
       reader.onload = async () => {
-        await dispatchOutgoingMessage({ text: '', image: reader.result });
+        const dataUrl = reader.result;
+        if (isImage) {
+          await dispatchOutgoingMessage({ text: '', image: dataUrl, file: null });
+        } else {
+          await dispatchOutgoingMessage({
+            text: '',
+            image: '',
+            file: {
+              name: file.name || 'berkas',
+              type: file.type || 'application/octet-stream',
+              size: file.size || 0,
+              dataUrl
+            }
+          });
+        }
       };
       reader.readAsDataURL(file);
     }
 
-    async function dispatchOutgoingMessage({ text = '', image = '' }) {
+    async function dispatchOutgoingMessage({ text = '', image = '', file = null }) {
       const msgId = 'MSG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       const now = Date.now();
+      const c = contacts.find((x) => x.id === activePeerId);
+      const isGrp = Boolean(c?.isGroup || activePeerId.startsWith('GRP-'));
 
       const localMsg = {
         id: msgId,
         peerId: activePeerId,
         senderId: myProfile.id,
         senderName: myProfile.name,
+        isGroup: isGrp,
+        groupId: isGrp ? activePeerId : null,
+        groupName: isGrp ? (c?.name || activePeerId) : null,
         text,
         image,
+        file,
         time: now
       };
 
       await idbPut('messages', localMsg);
       allMessages.push(localMsg);
 
-      const c = contacts.find((x) => x.id === activePeerId);
       if (c) {
         c.updatedAt = now;
         await idbPut('contacts', c);
@@ -959,14 +1327,29 @@
       renderChatList();
       renderMessages();
 
-      await sendCourierPayload(activePeerId, 'new_message', {
+      const payloadToSend = {
         id: msgId,
         senderId: myProfile.id,
         senderName: myProfile.name,
+        isGroup: isGrp,
+        groupId: isGrp ? activePeerId : null,
+        groupName: isGrp ? (c?.name || activePeerId) : null,
+        members: isGrp ? (c?.members || []) : [],
         text,
         image,
+        file,
         time: now
-      });
+      };
+
+      if (isGrp && Array.isArray(c?.members) && c.members.length > 0) {
+        for (const mId of c.members) {
+          if (mId && mId !== myProfile.id) {
+            await sendCourierPayload(mId, 'new_message', payloadToSend);
+          }
+        }
+      } else {
+        await sendCourierPayload(activePeerId, 'new_message', payloadToSend);
+      }
     }
 
     async function deleteMessageForEveryone(msgId) {
@@ -976,10 +1359,19 @@
       renderChatList();
       renderMessages();
 
-      await sendCourierPayload(activePeerId, 'message_deleted', {
-        msgId,
-        by: myProfile ? myProfile.id : ''
-      });
+      const c = contacts.find((x) => x.id === activePeerId);
+      const isGrp = Boolean(c?.isGroup || activePeerId.startsWith('GRP-'));
+      const delPayload = { msgId, by: myProfile ? myProfile.id : '' };
+
+      if (isGrp && Array.isArray(c?.members) && c.members.length > 0) {
+        for (const mId of c.members) {
+          if (mId && mId !== myProfile.id) {
+            await sendCourierPayload(mId, 'message_deleted', delPayload);
+          }
+        }
+      } else {
+        await sendCourierPayload(activePeerId, 'message_deleted', delPayload);
+      }
     }
 
     function escapeHtml(str) {
