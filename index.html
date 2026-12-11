@@ -1,2950 +1,1022 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="emerald">
+<html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#070d11">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>JefriChat</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-:root {
-  --bg-app: #f3f7f6;
-  --bg-panel: #ffffff;
-  --bg-header: #f8fbfa;
-  --bg-elevated: #eef4f2;
-  --bg-hover: #e2ede9;
-  --border-subtle: rgba(15, 35, 30, 0.09);
-  --text-main: #10201c;
-  --text-muted: #587069;
-  --accent: #009e7c;
-  --accent-soft: rgba(0, 158, 124, 0.13);
-  --accent-contrast: #ffffff;
-  --bubble-out: #d4f3ea;
-  --bubble-in: #ffffff;
-  --glow: rgba(0, 158, 124, 0.18);
-}
-
-html[data-theme="midnight"] {
-  --bg-app: #f2f5fc;
-  --bg-panel: #ffffff;
-  --bg-header: #f7f9fe;
-  --bg-elevated: #eaf0fb;
-  --bg-hover: #dce6f9;
-  --border-subtle: rgba(20, 35, 75, 0.09);
-  --text-main: #121c38;
-  --text-muted: #5a688f;
-  --accent: #3b6ef6;
-  --accent-soft: rgba(59, 110, 246, 0.13);
-  --accent-contrast: #ffffff;
-  --bubble-out: #dce7ff;
-  --bubble-in: #ffffff;
-  --glow: rgba(59, 110, 246, 0.18);
-}
-
-html[data-theme="sunset"] {
-  --bg-app: #fcf4f6;
-  --bg-panel: #ffffff;
-  --bg-header: #fff8fa;
-  --bg-elevated: #faebef;
-  --bg-hover: #f4dce3;
-  --border-subtle: rgba(70, 20, 35, 0.09);
-  --text-main: #291219;
-  --text-muted: #825865;
-  --accent: #e14172;
-  --accent-soft: rgba(225, 65, 114, 0.13);
-  --accent-contrast: #ffffff;
-  --bubble-out: #ffdce6;
-  --bubble-in: #ffffff;
-  --glow: rgba(225, 65, 114, 0.18);
-}
-
-html[data-theme="aurora"] {
-  --bg-app: #f6f3fc;
-  --bg-panel: #ffffff;
-  --bg-header: #faf8ff;
-  --bg-elevated: #efe9fc;
-  --bg-hover: #e3daf9;
-  --border-subtle: rgba(45, 22, 85, 0.09);
-  --text-main: #1d1233;
-  --text-muted: #6c5b8f;
-  --accent: #8b3dff;
-  --accent-soft: rgba(139, 61, 255, 0.13);
-  --accent-contrast: #ffffff;
-  --bubble-out: #eadcff;
-  --bubble-in: #ffffff;
-  --glow: rgba(139, 61, 255, 0.18);
-}
-
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  margin: 0;
-  padding: 0;
-  background-color: var(--bg-app);
-  color: var(--text-main);
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
-}
-
-input, textarea { user-select: text; -webkit-user-select: text; }
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-thumb { background: rgba(143, 163, 176, 0.22); border-radius: 9999px; }
-
-.chat-canvas {
-  background-color: var(--bg-app);
-  background-image:
-    radial-gradient(circle at 15% 15%, var(--glow) 0%, transparent 42%),
-    radial-gradient(circle at 85% 85%, rgba(255, 255, 255, 0.025) 0%, transparent 45%),
-    radial-gradient(rgba(16, 32, 28, 0.05) 1px, transparent 0);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
-  transition: background-color 0.35s ease;
-}
-
-.bubble-out {
-  background: linear-gradient(135deg, var(--bubble-out), color-mix(in srgb, var(--accent) 18%, var(--bubble-out)));
-  color: var(--text-main);
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  border-radius: 18px 5px 18px 18px;
-  box-shadow: 0 4px 14px rgba(16, 32, 28, 0.07);
-}
-
-.bubble-in {
-  background: var(--bubble-in);
-  color: var(--text-main);
-  border: 1px solid var(--border-subtle);
-  border-radius: 5px 18px 18px 18px;
-  box-shadow: 0 4px 14px rgba(16, 32, 28, 0.06);
-}
-
-@keyframes msgPop {
-  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-.msg-animate {
-  animation: msgPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes modalIn {
-  0% { opacity: 0; transform: scale(0.94) translateY(8px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-.modal-animate {
-  animation: modalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes pulseRing {
-  0% { transform: scale(0.85); opacity: 0.75; }
-  70% { transform: scale(1.45); opacity: 0; }
-  100% { transform: scale(1.45); opacity: 0; }
-}
-@keyframes floatLogo {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-6px) scale(1.03); }
-}
-@keyframes shimmerBar {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(260%); }
-}
-@keyframes orbDrift {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(18px, -14px) scale(1.08); }
-}
-
-.splash-ring { animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
-.splash-logo { animation: floatLogo 2.4s ease-in-out infinite; }
-.splash-shimmer { animation: shimmerBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.splash-orb { animation: orbDrift 5s ease-in-out infinite; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JefriChat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-hover: #e2e8f0;
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-contrast: #ffffff;
+      --bubble-other: #ffffff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.28); border-radius: 9999px; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate { animation: popIn 0.16s ease-out; }
+  </style>
 </head>
-<body class="h-dvh w-screen overflow-hidden flex">
+<body class="flex flex-col h-dvh select-none">
 
-<!-- Animated Loading Splash Screen -->
-<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#f3f7f6] transition-all duration-500 ease-out">
-  <div class="splash-orb absolute w-72 h-72 rounded-full bg-[#00c49a]/15 blur-3xl pointer-events-none"></div>
-  <div class="splash-orb absolute w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl translate-x-24 translate-y-20 pointer-events-none" style="animation-delay: -2s;"></div>
-
-  <div class="relative flex items-center justify-center mb-6">
-    <div class="splash-ring absolute w-24 h-24 rounded-3xl border-2 border-[#00c49a]/50"></div>
-    <div class="splash-logo relative w-20 h-20 rounded-3xl bg-gradient-to-br from-[#00c49a] to-[#008f72] flex items-center justify-center shadow-2xl shadow-[#00c49a]/30">
-      <svg class="w-10 h-10 text-[#06120f]" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.75 1.45 5.2 3.72 6.81-.14 1.24-.62 2.66-1.46 3.74a.5.5 0 0 0 .56.77c1.82-.48 3.63-1.26 4.78-1.85.76.17 1.56.27 2.4.27 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/>
-      </svg>
-    </div>
-  </div>
-
-  <div class="text-center space-y-1.5 relative z-10">
-    <div style="color: #10201c;" class="text-2xl font-extrabold tracking-tight">JefriChat</div>
-    <div id="splashStatusText" class="text-xs font-medium text-[#8fa3b0] tracking-wide">Menyiapkan ruang obrolan...</div>
-  </div>
-
-  <div class="mt-7 w-44 h-1.5 rounded-full bg-black/10 overflow-hidden relative z-10">
-    <div class="splash-shimmer w-1/2 h-full rounded-full bg-gradient-to-r from-transparent via-[#00c49a] to-transparent"></div>
-  </div>
-</div>
-
-<!-- Left Sidebar -->
-<aside id="leftPane" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="w-full md:w-[370px] lg:w-[410px] h-full border-r flex flex-col shrink-0 z-20 transition-all duration-300">
-  <header style="background: var(--bg-header); border-color: var(--border-subtle);" class="h-16 px-4 border-b flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-3 cursor-pointer group" onclick="openProfileModal()">
-      <div id="myAvatar" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 18px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-extrabold text-base transition-transform duration-200 group-hover:scale-105">J</div>
-      <div class="leading-tight">
-        <div id="myDisplayName" class="font-bold text-sm tracking-tight">Pengguna</div>
-        <div class="flex items-center gap-1.5 text-[11px]" style="color: var(--text-muted);">
-          <span>ID:</span>
-          <span id="myUserIdBadge" style="color: var(--accent);" class="font-mono font-bold">---</span>
-          <button type="button" onclick="event.stopPropagation(); copyMyId()" style="background: var(--bg-elevated);" class="text-[10px] px-2 py-0.5 rounded-md font-medium hover:opacity-85 transition">Salin</button>
+  <!-- Header Utama -->
+  <header style="background: var(--bg-panel); border-color: var(--border-subtle);" class="border-b px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-xs">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backToChatsBtn" onclick="closeActiveChat()" class="hidden md:hidden w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">←</button>
+      <div class="w-10 h-10 rounded-full flex items-center justify-center font-black text-sm shrink-0 shadow-xs" style="background: var(--accent); color: var(--accent-contrast);">JC</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 id="headerTitle" class="font-bold text-sm truncate">JefriChat</h1>
+          <span id="connBadge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-700">Menghubungkan</span>
         </div>
+        <p id="headerSubtitle" style="color: var(--text-muted);" class="text-[11px] truncate font-mono">...</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-1" style="color: var(--text-muted);">
-      <button type="button" onclick="openJefriBotPage()" title="Buka Jefri Bot AI" style="background: var(--accent-soft); color: var(--accent);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">🤖</button>
-      <button type="button" onclick="openContactsModal()" title="Kontak Tersimpan" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">📇</button>
-      <button type="button" onclick="openNewChatModal('private')" title="Chat Privat" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">💬</button>
-      <button type="button" onclick="openNewChatModal('group')" title="Grup" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">👥</button>
-      <button type="button" onclick="openSettingsModal()" title="Pengaturan" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition text-sm">⚙️</button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="openJeffBotModal()" title="Jeff Bot AI" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-base hover:bg-slate-100 transition">🤖</button>
+      <button type="button" onclick="openAddContactModal()" title="Chat Baru" style="background: var(--accent); color: var(--accent-contrast);" class="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold shadow-xs hover:opacity-95 transition">＋</button>
+      <button type="button" onclick="openProfileModal()" title="Akun &amp; Pengaturan" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-slate-100 transition">⚙️</button>
     </div>
   </header>
 
-  <div style="border-color: var(--border-subtle);" class="p-3 border-b space-y-2.5">
-    <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex items-center border rounded-2xl px-3.5 py-2 gap-2.5 transition focus-within:ring-2">
-      <span class="text-xs opacity-60">🔍</span>
-      <input type="text" id="searchRoomInput" oninput="renderRoomList()" placeholder="Cari obrolan atau grup..." style="color: var(--text-main);" class="w-full bg-transparent text-xs placeholder:opacity-50 focus:outline-none">
-    </div>
-
-    <div class="flex items-center justify-between px-1 text-[11px]" style="color: var(--text-muted);">
-      <div class="flex items-center gap-1.5">
-        <span id="syncDot" style="background: var(--accent); box-shadow: 0 0 8px var(--glow);" class="w-2 h-2 rounded-full"></span>
-        <span id="syncModeLabel" class="font-medium">Terhubung</span>
+  <!-- Kontainer Utama -->
+  <main class="flex-1 flex min-h-0 overflow-hidden">
+    <!-- Daftar Obrolan -->
+    <aside id="sidebarPane" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="w-full md:w-80 border-r flex flex-col min-h-0">
+      <div class="p-3 border-b" style="border-color: var(--border-subtle);">
+        <input id="searchContactInput" oninput="renderChatList()" type="text" placeholder="Cari obrolan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
       </div>
-      <span id="blockedCountBadge" class="text-[10px] px-2 py-0.5 rounded-full opacity-80" style="background: var(--bg-elevated);">0 diblokir</span>
-    </div>
 
-    <div class="flex gap-1.5 text-xs pt-0.5">
-      <button type="button" id="tabAll" onclick="setFilterTab('all')" class="px-3.5 py-1.5 rounded-xl font-semibold transition-all">Semua</button>
-      <button type="button" id="tabGroup" onclick="setFilterTab('group')" class="px-3.5 py-1.5 rounded-xl font-medium transition-all">Grup</button>
-      <button type="button" id="tabPrivate" onclick="setFilterTab('private')" class="px-3.5 py-1.5 rounded-xl font-medium transition-all">Privat</button>
-    </div>
-  </div>
+      <div id="chatListContainer" class="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1"></div>
+    </aside>
 
-  <div id="roomListBox" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
-</aside>
-
-<!-- Right Chat Pane -->
-<main id="rightPane" class="hidden md:flex flex-1 flex-col h-full chat-canvas relative min-w-0">
-  <div id="welcomeScreen" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
-    <div style="background: var(--accent-soft); border-color: var(--border-subtle);" class="w-20 h-20 rounded-3xl border flex items-center justify-center text-4xl mb-4 shadow-lg">💬</div>
-    <h1 class="text-2xl font-extrabold tracking-tight mb-2">Mulai Mengobrol</h1>
-    <p style="color: var(--text-muted);" class="text-xs sm:text-sm max-w-sm leading-relaxed mb-6">
-      Riwayat chat tersimpan lokal di perangkatmu lewat IndexedDB. Pilih obrolan di kiri atau buka Jefri Bot AI.
-    </p>
-    <div class="flex flex-wrap justify-center gap-2.5 text-xs">
-      <button type="button" onclick="openNewChatModal('private')" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 8px 20px var(--glow);" class="px-5 py-2.5 font-bold rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition">💬 Chat Privat</button>
-      <button type="button" onclick="openNewChatModal('group')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="px-5 py-2.5 font-semibold rounded-2xl border hover:opacity-90 transition">👥 Grup Baru</button>
-      <button type="button" onclick="openJefriBotPage()" style="background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent);" class="px-5 py-2.5 font-bold rounded-2xl border hover:opacity-90 transition">🤖 Jefri Bot AI</button>
-    </div>
-  </div>
-
-  <div id="activeChatArea" class="hidden flex-1 flex flex-col h-full min-h-0">
-    <header style="background: var(--bg-header); border-color: var(--border-subtle);" class="h-16 px-3 sm:px-5 border-b flex items-center justify-between shrink-0 z-10 backdrop-blur-md">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <button type="button" onclick="backToListMobile()" style="background: var(--bg-elevated);" class="md:hidden w-9 h-9 rounded-xl flex items-center justify-center text-base">←</button>
-        <div id="activeRoomAvatar" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold shrink-0">G</div>
-        <div class="min-w-0 cursor-pointer" onclick="openRoomInfoModal()">
-          <div id="activeRoomName" class="font-bold text-sm truncate">Nama Grup</div>
-          <div id="activeRoomSub" style="color: var(--text-muted);" class="text-[11px] truncate">Ketuk untuk detail & kode</div>
+    <!-- Area Percakapan -->
+    <section id="chatPane" class="hidden md:flex flex-1 flex-col min-h-0 relative" style="background: var(--bg-app);">
+      <div id="emptyChatState" class="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
+        <div class="w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-xs" style="background: var(--bg-panel); border: 1px solid var(--border-subtle);">💬</div>
+        <h2 class="font-bold text-base">Mulai Obrolan</h2>
+        <p style="color: var(--text-muted);" class="text-xs max-w-xs leading-relaxed">
+          Pilih kontak di samping atau tambahkan seri teman untuk mulai berkirim pesan.
+        </p>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="openAddContactModal()" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 py-2.5 rounded-full text-xs font-bold shadow-xs">
+            + Chat Baru
+          </button>
+          <button type="button" onclick="openJeffBotModal()" style="background: var(--bg-panel); border: 1px solid var(--border-subtle);" class="px-4 py-2.5 rounded-full text-xs font-bold">
+            🤖 Tanya Jeff Bot
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <button type="button" id="voiceCallBtn" onclick="startCall('audio')" title="Panggilan Suara" style="background: var(--bg-elevated);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center text-sm hover:scale-105 transition">📞</button>
-        <button type="button" id="videoCallBtn" onclick="startCall('video')" title="Panggilan Video" style="background: var(--bg-elevated);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center text-sm hover:scale-105 transition">📹</button>
-        <button type="button" id="aliasPeerBtn" onclick="openAliasForActivePeer()" style="background: var(--bg-elevated);" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:opacity-85 transition">🏷️ Sebutan</button>
-        <button type="button" id="blockPeerBtn" onclick="toggleBlockActivePeer()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold transition">Blokir</button>
-        <button type="button" onclick="shareInviteLink()" style="background: var(--accent-soft); color: var(--accent);" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:opacity-85 transition">🔗 Undang</button>
-        <button type="button" onclick="openRoomInfoModal()" style="background: var(--bg-elevated);" class="w-9 h-9 rounded-xl flex items-center justify-center text-sm">⋮</button>
-      </div>
-    </header>
-
-    <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 sm:px-7 py-4 space-y-2.5"></div>
-
-    <div id="replyBar" style="background: var(--bg-header); border-color: var(--border-subtle);" class="hidden px-4 py-2 border-t flex items-center justify-between gap-2">
-      <div style="border-color: var(--accent); background: var(--bg-elevated);" class="border-l-4 pl-3 py-1 min-w-0 flex-1 rounded-r-xl">
-        <div id="replySenderName" style="color: var(--accent);" class="text-[11px] font-bold truncate">Nama</div>
-        <div id="replyPreviewText" style="color: var(--text-muted);" class="text-xs truncate">Isi pesan...</div>
-      </div>
-      <button type="button" onclick="cancelReply()" class="p-1.5 opacity-70 hover:opacity-100">✕</button>
-    </div>
-
-    <div id="imagePreviewBar" style="background: var(--bg-header); border-color: var(--border-subtle);" class="hidden px-4 py-2 border-t flex items-center justify-between">
-      <div class="flex items-center gap-2.5 text-xs">
-        <div class="relative w-10 h-10 shrink-0">
-          <img id="imgThumbPreview" src="" alt="Preview" class="w-10 h-10 object-cover rounded-xl">
-          <video id="vidThumbPreview" src="" muted playsinline preload="metadata" class="hidden w-10 h-10 object-cover rounded-xl bg-black"></video>
-          <span id="mediaTypeBadge" style="background: var(--accent); color: var(--accent-contrast);" class="hidden absolute -bottom-1 -right-1 text-[9px] px-1 rounded font-extrabold">VID</span>
+      <div id="activeChatBox" class="hidden flex-1 flex flex-col min-h-0">
+        <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="px-4 py-2.5 border-b flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="activePeerAvatar" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0" style="background: #e0f2fe; color: var(--accent);">JC</div>
+            <div class="min-w-0">
+              <div id="activePeerName" class="font-bold text-sm truncate">-</div>
+              <div id="activePeerId" style="color: var(--text-muted);" class="text-[11px] font-mono truncate">-</div>
+            </div>
+          </div>
+          <button type="button" onclick="renameActiveContact()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-3 py-1.5 rounded-full text-[11px] font-semibold">Edit Nama</button>
         </div>
-        <span id="imgNamePreview" class="truncate max-w-[200px] font-medium">gambar.jpg</span>
+
+        <div id="messagesContainer" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2.5 select-text"></div>
+
+        <form onsubmit="handleSendForm(event)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="p-3 border-t flex items-center gap-2 shrink-0">
+          <label title="Kirim Foto" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer text-sm shrink-0 hover:bg-slate-100">
+            📎
+            <input id="fileAttachInput" type="file" accept="image/*" class="hidden" onchange="handleAttachFile(event)" />
+          </label>
+          <input id="messageInput" type="text" autocomplete="off" placeholder="Ketik pesan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-4 py-2.5 border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
+          <button type="submit" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 h-10 rounded-full font-bold text-xs shrink-0 shadow-xs">Kirim</button>
+        </form>
       </div>
-      <button type="button" onclick="clearImageAttachment()" class="p-1.5 opacity-70 hover:opacity-100">✕</button>
-    </div>
+    </section>
+  </main>
 
-    <div id="blockedNoticeBar" class="hidden px-4 py-3 bg-rose-500/15 border-t border-rose-500/30 text-center text-xs text-rose-300 font-medium">
-      Kontak ini sedang diblokir. Buka blokir untuk mengirim pesan.
-    </div>
-
-    <footer id="chatComposer" style="background: var(--bg-header); border-color: var(--border-subtle);" class="px-3 sm:px-4 py-2.5 border-t flex items-end gap-2 shrink-0">
-      <input type="file" id="imgFileInput" accept="image/*,video/*" class="hidden" onchange="onSelectImage(event)">
-      <button type="button" onclick="document.getElementById('imgFileInput').click()" title="Kirim Foto / Video" style="background: var(--bg-elevated);" class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0 hover:scale-105 transition">📎</button>
-      <div id="normalTextInputWrap" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 border rounded-2xl px-3.5 py-2 flex items-center">
-        <textarea id="msgInput" rows="1" placeholder="Tulis pesan..." style="color: var(--text-main);" class="w-full bg-transparent text-sm placeholder:opacity-50 focus:outline-none resize-none max-h-28 leading-snug"></textarea>
-      </div>
-      <button type="button" id="sendTextBtn" onclick="sendMessage()" style="background: var(--accent); color: var(--accent-contrast); box-shadow: 0 6px 16px var(--glow);" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 hover:scale-105 active:scale-95 transition">➤</button>
-    </footer>
-  </div>
-</main>
-
-<!-- Voice / Video Call Modal -->
-<div id="callModal" class="hidden fixed inset-0 z-[90] bg-[#0b1412]/95 backdrop-blur-md flex flex-col justify-between p-5 text-white">
-  <div class="flex items-center justify-between">
-    <div class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/10">
-      <span id="callModeBadge">📞 Panggilan Suara</span>
-      <span>•</span>
-      <span id="callStatusLabel">Menghubungkan...</span>
-    </div>
-    <span id="callTimerLabel" class="font-mono text-xs px-3 py-1.5 rounded-full bg-white/10">00:00</span>
-  </div>
-
-  <div id="callMediaStage" class="relative flex-1 my-4 rounded-3xl overflow-hidden bg-black/40 border border-white/10 flex flex-col items-center justify-center">
-    <video id="remoteVideoEl" autoplay playsinline class="hidden w-full h-full object-cover"></video>
-    <audio id="remoteAudioEl" autoplay playsinline class="hidden"></audio>
-
-    <div id="callAvatarFallback" class="flex flex-col items-center justify-center text-center p-6">
-      <div id="callPeerAvatar" style="background: var(--accent); color: var(--accent-contrast);" class="w-24 h-24 rounded-3xl flex items-center justify-center text-4xl font-extrabold shadow-2xl mb-4">U</div>
-      <div id="callPeerName" class="text-xl font-extrabold tracking-tight">Pengguna</div>
-      <div id="callPeerId" class="text-xs font-mono opacity-70 mt-1">JFR-...</div>
-    </div>
-
-    <video id="localVideoEl" autoplay playsinline muted class="hidden w-28 h-40 sm:w-36 sm:h-48 object-cover rounded-2xl border-2 border-white/25 shadow-2xl absolute bottom-4 right-4 bg-black"></video>
-  </div>
-
-  <div id="incomingCallControls" class="hidden flex items-center justify-center gap-6 pb-3">
-    <button type="button" onclick="rejectIncomingCall()" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 font-bold text-sm shadow-lg transition">✕ Tolak</button>
-    <button type="button" onclick="acceptIncomingCall()" class="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#06120f] font-extrabold text-sm shadow-lg transition">✓ Terima</button>
-  </div>
-
-  <div id="activeCallControls" class="flex items-center justify-center gap-3 sm:gap-4 pb-3">
-    <button type="button" id="toggleMuteBtn" onclick="toggleCallMute()" class="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">🎤 Mikrofon</button>
-    <button type="button" id="toggleCamBtn" onclick="toggleCallCamera()" class="hidden px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">📷 Kamera</button>
-    <button type="button" onclick="endCall(true)" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold shadow-lg transition">☎️ Tutup</button>
-  </div>
-</div>
-
-<!-- Delete Message Action Modal -->
-<div id="deleteMsgModal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-xs rounded-3xl p-5 space-y-3 shadow-2xl">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-sm">Hapus Pesan</h3>
-      <button type="button" onclick="closeDeleteMsgModal()" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-    <p id="deleteMsgPreviewText" style="color: var(--text-muted);" class="text-xs line-clamp-2 bg-black/10 p-2.5 rounded-xl"></p>
-    <div class="space-y-2 pt-1">
-      <button type="button" onclick="confirmDeleteForMe()" style="background: var(--bg-elevated);" class="w-full py-2.5 px-3 rounded-2xl text-xs font-bold hover:opacity-90 transition text-center">
-        🗑️ Hapus untuk Saya
-      </button>
-      <button type="button" id="deleteForEveryoneBtn" onclick="confirmDeleteForEveryone()" class="hidden w-full py-2.5 px-3 rounded-2xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition text-center">
-        💥 Hapus untuk Semua
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- New Chat / Group Modal -->
-<div id="newChatModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-    <div class="flex items-center justify-between">
-      <h3 id="newChatTitle" class="font-bold text-base">Obrolan Baru</h3>
-      <button type="button" onclick="closeModal('newChatModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-
-    <div id="privateForm" class="space-y-3">
-      <div style="background: var(--bg-elevated);" class="p-3 rounded-2xl text-xs space-y-1">
-        <div style="color: var(--text-muted);">ID Kamu:</div>
-        <div class="flex items-center justify-between">
-          <span id="modalMyIdText" style="color: var(--accent);" class="font-mono font-bold">---</span>
-          <button type="button" onclick="copyMyId()" style="background: var(--bg-hover);" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold">Salin</button>
+  <!-- Modal Jeff Bot AI -->
+  <div id="jeffBotModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md h-[82dvh] max-h-[640px] rounded-3xl flex flex-col overflow-hidden shadow-xl">
+      <div style="border-color: var(--border-subtle);" class="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-base bg-sky-100">🤖</div>
+          <div>
+            <div class="font-bold text-sm">Jeff Bot AI</div>
+            <div style="color: var(--text-muted);" class="text-[11px]">Asisten obrolan cerdas</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="clearJeffBotChat()" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="px-2.5 py-1 rounded-full text-[11px] font-semibold">Bersihkan</button>
+          <button type="button" onclick="closeModal('jeffBotModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-full text-xs font-bold">✕</button>
         </div>
       </div>
-      <div id="quickSavedContactsWrap" class="hidden space-y-1.5">
-        <label style="color: var(--text-muted);" class="block text-[11px]">Kontak Tersimpan</label>
-        <select id="quickSavedContactSelect" onchange="onPickSavedContact()" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3 py-2 border rounded-xl text-xs focus:outline-none">
-          <option value="">-- Pilih kontak tersimpan --</option>
-        </select>
-      </div>
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">ID Teman</label>
-        <input type="text" id="targetPeerIdInput" placeholder="Contoh: JFR-AB1234" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm uppercase focus:outline-none">
-      </div>
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Sebutan (Opsional)</label>
-        <input type="text" id="targetPeerNameInput" placeholder="Nama panggilan / sebutan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
-      </div>
-      <label class="flex items-center gap-2 text-xs cursor-pointer select-none" style="color: var(--text-muted);">
-        <input type="checkbox" id="saveNewContactCheckbox" checked class="rounded accent-[var(--accent)]">
-        <span>Simpan ke daftar kontak</span>
-      </label>
-      <button type="button" onclick="startPrivateChat()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-95 transition">Mulai Chat</button>
-    </div>
 
-    <div id="groupForm" class="hidden space-y-3">
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Grup</label>
-        <input type="text" id="groupNameInput" placeholder="Nama grup..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
-      </div>
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">Kode Grup (Kosongkan untuk buat baru)</label>
-        <input type="text" id="groupCodeInput" placeholder="Masukkan kode grup..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm uppercase focus:outline-none">
-      </div>
-      <button type="button" onclick="createOrJoinGroup()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-95 transition">Masuk / Buat Grup</button>
+      <div id="jeffBotMessages" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2.5 select-text" style="background: var(--bg-app);"></div>
+
+      <form onsubmit="handleJeffBotSend(event)" style="border-color: var(--border-subtle);" class="p-3 border-t flex items-center gap-2 shrink-0">
+        <input id="jeffBotInput" type="text" autocomplete="off" placeholder="Tanya sesuatu ke Jeff Bot..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-4 py-2.5 border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
+        <button type="submit" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 h-10 rounded-full font-bold text-xs shrink-0">Kirim</button>
+      </form>
     </div>
   </div>
-</div>
 
-<!-- Profile Modal -->
-<div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-base">Profil</h3>
-      <button type="button" onclick="closeModal('profileModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-    <div class="space-y-3">
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Tampilan</label>
-        <input type="text" id="profileNameInput" placeholder="Nama kamu..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
-      </div>
-      <div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-3 rounded-2xl text-xs">
-        ID Perangkat: <b id="profileIdDisplay" style="color: var(--accent);" class="font-mono">---</b>
-      </div>
-      <button type="button" onclick="saveProfile()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-2xl">Simpan</button>
-    </div>
-  </div>
-</div>
-
-<!-- Room Info Modal -->
-<div id="roomInfoModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-base">Detail Obrolan</h3>
-      <button type="button" onclick="closeModal('roomInfoModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-    <div style="background: var(--bg-elevated);" class="p-3.5 rounded-2xl space-y-2 text-xs">
-      <div style="color: var(--text-muted);">Nama:</div>
-      <div id="infoRoomTitle" class="font-bold text-sm">-</div>
-      <div style="color: var(--text-muted);" class="pt-1">Kode Undangan:</div>
-      <div style="background: var(--bg-panel);" class="flex items-center justify-between p-2.5 rounded-xl">
-        <span id="infoRoomCode" style="color: var(--accent);" class="font-mono font-bold">-</span>
-        <button type="button" onclick="shareInviteLink()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3 py-1 rounded-lg font-bold text-[11px]">Salin Link</button>
-      </div>
-    </div>
-    <div class="space-y-2">
-      <button type="button" id="infoAliasBtn" onclick="openAliasForActivePeer()" style="background: var(--bg-elevated);" class="hidden w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-90 transition">🏷️ Ubah Nama Sebutan</button>
-      <button type="button" id="infoBlockBtn" onclick="toggleBlockFromInfo()" class="hidden w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-xs rounded-2xl transition">Blokir Pengguna</button>
-      <button type="button" onclick="clearCurrentRoomLocalHistory()" style="background: var(--bg-elevated);" class="w-full py-2.5 font-bold text-xs rounded-2xl hover:opacity-90 transition">🧹 Bersihkan Riwayat Lokal Room</button>
-      <button type="button" onclick="leaveCurrentRoom()" class="w-full py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs rounded-2xl transition">Keluar dari Obrolan</button>
-    </div>
-  </div>
-</div>
-
-<!-- Settings Modal -->
-<div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md rounded-3xl p-5 space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-base">⚙️ Pengaturan</h3>
-      <button type="button" onclick="closeModal('settingsModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-
-    <div class="space-y-2.5">
-      <div class="text-xs font-bold uppercase tracking-wider opacity-70">Ubah Tema</div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <button type="button" id="themeBtn-emerald" onclick="applyTheme('emerald')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
-          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#008f72] to-[#00c49a] inline-block shadow"></span>
-          <span class="text-xs font-bold">Emerald</span>
-        </button>
-        <button type="button" id="themeBtn-midnight" onclick="applyTheme('midnight')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
-          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#24459c] to-[#5b8cff] inline-block shadow"></span>
-          <span class="text-xs font-bold">Midnight</span>
-        </button>
-        <button type="button" id="themeBtn-sunset" onclick="applyTheme('sunset')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
-          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#9d174d] to-[#ff5e8a] inline-block shadow"></span>
-          <span class="text-xs font-bold">Sunset</span>
-        </button>
-        <button type="button" id="themeBtn-aurora" onclick="applyTheme('aurora')" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 hover:scale-[1.02]">
-          <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#6d28d9] to-[#a855f7] inline-block shadow"></span>
-          <span class="text-xs font-bold">Aurora</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="space-y-2.5">
+  <!-- Modal Tambah Kontak -->
+  <div id="addContactModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Penyimpanan Lokal (IndexedDB)</span>
-        <span id="idbStatusBadge" style="color: var(--accent);" class="text-xs font-bold">Aktif</span>
+        <h3 class="font-bold text-base">Chat Baru</h3>
+        <button type="button" onclick="closeModal('addContactModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
-      <div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-3 rounded-2xl text-xs flex items-center justify-between">
-        <span>Riwayat chat disimpan di perangkat ini (bebas batas 5MB).</span>
-        <button type="button" onclick="clearAllLocalHistory()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 font-bold shrink-0 ml-2">Reset Riwayat</button>
+      <div class="space-y-3">
+        <div>
+          <label style="color: var(--text-muted);" class="block text-xs mb-1 font-medium">Seri Lawan Bicara</label>
+          <input id="newContactIdInput" type="text" placeholder="Contoh: JFR-AB12CD3E" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm font-mono uppercase focus:outline-none" />
+        </div>
+        <div>
+          <label style="color: var(--text-muted);" class="block text-xs mb-1 font-medium">Nama (Opsional)</label>
+          <input id="newContactNameInput" type="text" placeholder="Nama kontak..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none" />
+        </div>
+        <button type="button" onclick="confirmAddContact()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 rounded-full font-bold text-xs shadow-xs">Mulai Obrolan</button>
       </div>
     </div>
+  </div>
 
-    <div class="space-y-2.5">
+  <!-- Modal Profil & Pengaturan -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Daftar Blokir</span>
-        <span id="modalBlockedCount" style="color: var(--accent);" class="text-xs font-bold">0</span>
+        <h3 class="font-bold text-base">Akun Saya</h3>
+        <button type="button" onclick="closeModal('profileModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
 
-      <div class="flex gap-2">
-        <input type="text" id="manualBlockInput" placeholder="Masukkan ID (misal: JFR-XXXX)" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-3 py-2 border rounded-xl text-xs uppercase focus:outline-none">
-        <button type="button" onclick="blockManualId()" class="px-3.5 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-bold transition">Blokir</button>
-      </div>
-
-      <div id="blockedListContainer" class="space-y-2 pt-1"></div>
-    </div>
-  </div>
-</div>
-
-<!-- Saved Contacts Modal -->
-<div id="contactsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl max-h-[88vh] overflow-y-auto">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-base">📇 Kontak Tersimpan</h3>
-      <button type="button" onclick="closeModal('contactsModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-
-    <div style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="p-3.5 rounded-2xl border space-y-2.5">
-      <div class="text-xs font-bold">Simpan Kontak Baru</div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <input type="text" id="saveContactIdInput" placeholder="ID Teman (JFR-...)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="px-3 py-2 border rounded-xl text-xs uppercase focus:outline-none">
-        <input type="text" id="saveContactAliasInput" placeholder="Nama sebutan (cth: Sayang, Bro)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="px-3 py-2 border rounded-xl text-xs focus:outline-none">
-      </div>
-      <button type="button" onclick="saveContactFromModal()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2 rounded-xl text-xs font-bold hover:opacity-95 transition">Simpan Kontak</button>
-    </div>
-
-    <div id="contactsListContainer" class="space-y-2"></div>
-  </div>
-</div>
-
-<!-- Alias / Nickname Modal -->
-<div id="aliasModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-  <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-base">✏️ Atur Nama Sebutan</h3>
-      <button type="button" onclick="closeModal('aliasModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-xl flex items-center justify-center text-xs">✕</button>
-    </div>
-    <div class="space-y-3">
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">ID Pengguna</label>
-        <div id="aliasTargetIdDisplay" style="background: var(--bg-elevated); color: var(--accent);" class="px-3.5 py-2.5 rounded-2xl text-xs font-mono font-bold">---</div>
-      </div>
-      <div>
-        <label style="color: var(--text-muted);" class="block text-xs mb-1">Nama Sebutan (Panggilan Kamu)</label>
-        <input type="text" id="aliasNameInput" placeholder="Contoh: Kakak, Bestie, Partner..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none">
-      </div>
-      <div class="flex gap-2">
-        <button type="button" onclick="saveAliasForTarget()" style="background: var(--accent); color: var(--accent-contrast);" class="flex-1 py-2.5 font-bold text-xs rounded-2xl">Simpan Sebutan</button>
-        <button type="button" onclick="clearAliasForTarget()" style="background: var(--bg-elevated);" class="px-3.5 py-2.5 font-semibold text-xs rounded-2xl">Hapus</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Media Lightbox (Photo & Video) Modal -->
-<div id="imageLightboxModal" class="hidden fixed inset-0 z-[95] bg-black/90 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6" onclick="if(event.target === this) closeImageLightbox()">
-  <div class="flex items-center justify-between gap-3 z-10">
-    <div class="min-w-0 text-white">
-      <div id="lightboxSenderLabel" class="text-xs sm:text-sm font-bold truncate">Media</div>
-      <div id="lightboxMetaLabel" class="text-[11px] text-white/65 font-mono truncate"></div>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button type="button" id="lightboxPlayBtn" onclick="toggleLightboxPlay()" class="hidden px-3 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/30 text-xs font-bold transition">▶️ Putar</button>
-      <button type="button" id="lightboxZoomBtn" onclick="toggleLightboxZoom()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">🔍 Perbesar</button>
-      <button type="button" onclick="downloadLightboxImage()" style="background: var(--accent); color: var(--accent-contrast);" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-lg hover:opacity-95 transition">⬇️ Unduh</button>
-      <button type="button" onclick="closeImageLightbox()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold transition">✕</button>
-    </div>
-  </div>
-
-  <div class="flex-1 flex items-center justify-center overflow-auto my-3">
-    <img id="lightboxImgEl" src="" alt="Pratinjau Foto" onclick="toggleLightboxZoom()" class="max-h-[78vh] max-w-full rounded-2xl object-contain shadow-2xl transition-transform duration-200 cursor-zoom-in select-none">
-    <video id="lightboxVideoEl" src="" controls playsinline preload="metadata" class="hidden max-h-[78vh] max-w-full rounded-2xl object-contain shadow-2xl transition-transform duration-200 bg-black"></video>
-  </div>
-
-  <div id="lightboxHintText" class="text-center text-[11px] text-white/60">
-    Ketuk media untuk memperbesar/menormalkan • Tekan Unduh untuk menyimpan ke perangkat
-  </div>
-</div>
-
-<script>
-let ACTIVE_ENDPOINT_URL = '';
-
-function openJefriBotPage() {
-  const returnUrl = location.href.split('?')[0];
-  try {
-    localStorage.setItem('jefrichat_return_url', returnUrl);
-  } catch (e) {}
-  location.href = './jefri-bot.html?from=' + encodeURIComponent(returnUrl);
-}
-
-/* ===========================
-   INDEXEDDB LOCAL STORAGE LAYER
-   =========================== */
-const IDB_NAME = 'JefriChatDB_v19';
-const IDB_VERSION = 1;
-const IDB_STORE_MESSAGES = 'messages';
-const MAX_STORED_PER_ROOM = 300;
-let idbInstance = null;
-
-function openChatIDB() {
-  if (idbInstance) return Promise.resolve(idbInstance);
-  return new Promise((resolve, reject) => {
-    if (!('indexedDB' in window)) {
-      return reject(new Error('IndexedDB tidak didukung di browser/WebView ini.'));
-    }
-    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-    req.onupgradeneeded = (ev) => {
-      const db = ev.target.result;
-      if (!db.objectStoreNames.contains(IDB_STORE_MESSAGES)) {
-        const store = db.createObjectStore(IDB_STORE_MESSAGES, { keyPath: 'id' });
-        store.createIndex('by_room', 'roomId', { unique: false });
-        store.createIndex('by_room_time', ['roomId', 'time'], { unique: false });
-      }
-    };
-    req.onsuccess = (ev) => {
-      idbInstance = ev.target.result;
-      const badge = document.getElementById('idbStatusBadge');
-      if (badge) badge.innerText = 'IndexedDB Ready';
-      resolve(idbInstance);
-    };
-    req.onerror = () => {
-      const badge = document.getElementById('idbStatusBadge');
-      if (badge) badge.innerText = 'Fallback Memori';
-      reject(req.error || new Error('Gagal membuka IndexedDB'));
-    };
-  });
-}
-
-async function idbPutMessages(roomId, msgs) {
-  if (!roomId || !Array.isArray(msgs) || msgs.length === 0) return;
-  try {
-    const db = await openChatIDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
-      const store = tx.objectStore(IDB_STORE_MESSAGES);
-      msgs.forEach((m) => {
-        if (!m || !m.id) return;
-        const record = {
-          id: m.id,
-          roomId: m.roomId || roomId,
-          peerId: m.peerId || null,
-          senderId: m.senderId || '',
-          senderName: m.senderName || '',
-          text: m.text || '',
-          image: m.image || null,
-          video: m.video ? null : null, // Hindari base64 video raksasa memenuhi storage lokal
-          replyTo: m.replyTo || null,
-          time: Number(m.time) || Date.now()
-        };
-        store.put(record);
-      });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    await trimRoomMessagesIDB(roomId, MAX_STORED_PER_ROOM);
-  } catch (e) {}
-}
-
-async function trimRoomMessagesIDB(roomId, keepCount = MAX_STORED_PER_ROOM) {
-  try {
-    const db = await openChatIDB();
-    await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
-      const store = tx.objectStore(IDB_STORE_MESSAGES);
-      const idx = store.index('by_room');
-      const req = idx.getAll(IDBKeyRange.only(roomId));
-      req.onsuccess = () => {
-        const items = (req.result || []).sort((a, b) => (a.time || 0) - (b.time || 0));
-        if (items.length > keepCount) {
-          const overflow = items.slice(0, items.length - keepCount);
-          overflow.forEach((item) => store.delete(item.id));
-        }
-      };
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch (e) {}
-}
-
-async function idbGetRoomMessages(roomId, limit = 60, beforeTime = null) {
-  if (!roomId) return { messages: [], hasMore: false };
-  try {
-    const db = await openChatIDB();
-    return await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE_MESSAGES, 'readonly');
-      const store = tx.objectStore(IDB_STORE_MESSAGES);
-      const idx = store.index('by_room');
-      const req = idx.getAll(IDBKeyRange.only(roomId));
-      req.onsuccess = () => {
-        let sorted = (req.result || []).sort((a, b) => (a.time || 0) - (b.time || 0));
-        if (typeof beforeTime === 'number' && !Number.isNaN(beforeTime)) {
-          sorted = sorted.filter((m) => (m.time || 0) < beforeTime);
-        }
-        const total = sorted.length;
-        const sliced = sorted.slice(Math.max(0, total - limit));
-        resolve({
-          messages: sliced,
-          hasMore: total > sliced.length
-        });
-      };
-      req.onerror = () => resolve({ messages: [], hasMore: false });
-    });
-  } catch (e) {
-    return { messages: [], hasMore: false };
-  }
-}
-
-async function idbDeleteMessage(msgId) {
-  if (!msgId) return;
-  try {
-    const db = await openChatIDB();
-    await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
-      tx.objectStore(IDB_STORE_MESSAGES).delete(msgId);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch (e) {}
-}
-
-async function idbClearRoomMessages(roomId) {
-  if (!roomId) return;
-  try {
-    const db = await openChatIDB();
-    await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
-      const store = tx.objectStore(IDB_STORE_MESSAGES);
-      const idx = store.index('by_room');
-      const req = idx.getAllKeys(IDBKeyRange.only(roomId));
-      req.onsuccess = () => {
-        (req.result || []).forEach((key) => store.delete(key));
-      };
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch (e) {}
-}
-
-async function idbClearAllMessages() {
-  try {
-    const db = await openChatIDB();
-    await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE_MESSAGES, 'readwrite');
-      tx.objectStore(IDB_STORE_MESSAGES).clear();
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch (e) {}
-}
-
-async function clearCurrentRoomLocalHistory() {
-  if (!activeRoomId) return;
-  const rId = activeRoomId;
-  roomMessagesCache[rId] = [];
-  roomHasMoreMap[rId] = false;
-  await idbClearRoomMessages(rId);
-  scheduleRoomPreviewUpdate(rId, 'Riwayat lokal dibersihkan', Date.now());
-  closeModal('roomInfoModal');
-  renderMessages(true);
-}
-
-async function clearAllLocalHistory() {
-  if (!confirm('Hapus semua riwayat pesan lokal di perangkat ini?')) return;
-  Object.keys(roomMessagesCache).forEach((k) => { roomMessagesCache[k] = []; });
-  Object.keys(roomHasMoreMap).forEach((k) => { roomHasMoreMap[k] = false; });
-  await idbClearAllMessages();
-  rooms.forEach((r) => { r.lastMsg = 'Belum ada pesan'; });
-  saveRooms();
-  renderRoomList();
-  if (activeRoomId) renderMessages(true);
-  alert('Riwayat lokal di IndexedDB berhasil direset.');
-}
-
-async function fetchLatestServerUrl() {
-  try {
-    const res = await fetch('./server.json?t=' + Date.now(), { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && typeof data.url === 'string' && data.url.startsWith('http')) {
-        ACTIVE_ENDPOINT_URL = data.url.trim().replace(/\/+$/, '');
-      }
-    }
-  } catch (e) {}
-  return ACTIVE_ENDPOINT_URL;
-}
-
-function getServerUrl() {
-  return ACTIVE_ENDPOINT_URL.replace(/\/+$/, '');
-}
-
-function generateCandidateId() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let randomPart = '';
-  if (window.crypto && window.crypto.getRandomValues) {
-    const arr = new Uint32Array(6);
-    window.crypto.getRandomValues(arr);
-    for (let i = 0; i < 6; i++) {
-      randomPart += chars[arr[i] % chars.length];
-    }
-  } else {
-    for (let i = 0; i < 6; i++) {
-      randomPart += chars[Math.floor(Math.random() * chars.length)];
-    }
-  }
-  const timeTag = Date.now().toString(36).slice(-2).toUpperCase();
-  return `JFR-${randomPart}${timeTag}`;
-}
-
-let myProfile = null;
-try { myProfile = JSON.parse(localStorage.getItem('jefrichat_profile') || 'null'); } catch (e) {}
-
-let rooms = [];
-try { rooms = JSON.parse(localStorage.getItem('jefrichat_rooms') || '[]'); } catch (e) { rooms = []; }
-rooms = rooms.filter(r => r && r.id !== 'AI-JEFF' && !r.isJeffAi && r.peerId !== 'AI-JEFF');
-if (rooms.length === 0) {
-  rooms.push({
-    id: 'GRP-UMUM01',
-    type: 'group',
-    name: 'Grup Nongkrong Umum',
-    lastMsg: 'Selamat datang!',
-    lastTime: Date.now()
-  });
-}
-saveRooms();
-
-let blockedUsers = [];
-try { blockedUsers = JSON.parse(localStorage.getItem('jefrichat_blocked') || '[]'); } catch (e) { blockedUsers = []; }
-
-let deletedForMeIds = [];
-try { deletedForMeIds = JSON.parse(localStorage.getItem('jefrichat_deleted_for_me') || '[]'); } catch (e) { deletedForMeIds = []; }
-const deletedForMeSet = new Set(deletedForMeIds);
-
-let selectedMsgForDelete = null;
-
-function saveDeletedForMe() {
-  try {
-    localStorage.setItem('jefrichat_deleted_for_me', JSON.stringify(Array.from(deletedForMeSet).slice(-1500)));
-  } catch (e) {}
-}
-
-function isMessageHiddenForMe(msg) {
-  if (!msg || !msg.id) return true;
-  if (deletedForMeSet.has(msg.id)) return true;
-  if (msg.deletedForEveryone) return true;
-  return false;
-}
-
-function openDeleteMsgModal(msg) {
-  if (!msg || !msg.id || !activeRoomId) return;
-  selectedMsgForDelete = { msg, roomId: activeRoomId };
-  const previewEl = document.getElementById('deleteMsgPreviewText');
-  const forEveryoneBtn = document.getElementById('deleteForEveryoneBtn');
-  if (previewEl) {
-    previewEl.innerText = msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : (msg.text || 'Pesan'));
-  }
-  const isMine = myProfile && msg.senderId === myProfile.id;
-  if (forEveryoneBtn) {
-    forEveryoneBtn.classList.toggle('hidden', !isMine);
-  }
-  document.getElementById('deleteMsgModal')?.classList.remove('hidden');
-}
-
-function closeDeleteMsgModal() {
-  selectedMsgForDelete = null;
-  document.getElementById('deleteMsgModal')?.classList.add('hidden');
-}
-
-function removeMessageFromUiAndCache(roomId, msgId) {
-  if (roomMessagesCache[roomId]) {
-    roomMessagesCache[roomId] = roomMessagesCache[roomId].filter(m => m.id !== msgId);
-  }
-  renderedMsgIds.delete(msgId);
-  idbDeleteMessage(msgId);
-
-  if (activeRoomId === roomId) {
-    const el = document.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`);
-    if (el) el.remove();
-  }
-  const r = rooms.find(x => x.id === roomId);
-  if (r) {
-    const remaining = (roomMessagesCache[roomId] || []).filter(m => !isMessageHiddenForMe(m));
-    if (remaining.length > 0) {
-      const last = remaining[remaining.length - 1];
-      scheduleRoomPreviewUpdate(roomId, last.video ? '🎬 Video' : (last.image ? '📷 Foto' : (last.text || '')), last.time);
-    } else {
-      scheduleRoomPreviewUpdate(roomId, 'Belum ada pesan', r.lastTime || Date.now());
-    }
-  }
-}
-
-function confirmDeleteForMe() {
-  if (!selectedMsgForDelete) return;
-  const { msg, roomId } = selectedMsgForDelete;
-  deletedForMeSet.add(msg.id);
-  saveDeletedForMe();
-  removeMessageFromUiAndCache(roomId, msg.id);
-  closeDeleteMsgModal();
-}
-
-function confirmDeleteForEveryone() {
-  if (!selectedMsgForDelete) return;
-  const { msg, roomId } = selectedMsgForDelete;
-  const room = rooms.find(x => x.id === roomId);
-  const peerId = room && room.type === 'private' ? getPeerIdFromRoom(room) : null;
-
-  removeMessageFromUiAndCache(roomId, msg.id);
-  closeDeleteMsgModal();
-
-  if (socket && socket.connected && myProfile) {
-    socket.emit('delete_message_for_everyone', {
-      msgId: msg.id,
-      roomId: roomId,
-      peerId: peerId,
-      senderId: myProfile.id
-    }, (ack) => {
-      if (ack && ack.ok === false) {
-        alert(ack.error || 'Gagal menghapus pesan untuk semua orang di server.');
-      }
-    });
-  }
-}
-
-let activeRoomId = null;
-let filterTab = 'all';
-let replyTarget = null;
-let pendingImage = null;
-let pendingVideo = null;
-let pendingVideoName = '';
-let socket = null;
-
-const roomMessagesCache = {};
-const roomHasMoreMap = {};
-const INITIAL_MSG_BATCH = 60;
-const LOAD_MORE_STEP = 50;
-let renderedMsgIds = new Set();
-let incomingQueue = [];
-let flushRafId = null;
-let roomListTimer = null;
-
-function emitWithAck(eventName, payload, timeoutMs = 4000) {
-  return new Promise((resolve) => {
-    if (!socket || !socket.connected) return resolve(null);
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) { settled = true; resolve(null); }
-    }, timeoutMs);
-    socket.emit(eventName, payload, (res) => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        resolve(res);
-      }
-    });
-  });
-}
-
-async function ensureUniqueDeviceProfile() {
-  const statusEl = document.getElementById('splashStatusText');
-
-  if (myProfile && myProfile.id && myProfile.registered) {
-    if (socket && socket.connected) {
-      socket.emit('update_profile', { id: myProfile.id, name: myProfile.name });
-    }
-    return myProfile;
-  }
-
-  if (myProfile && myProfile.id && !myProfile.registered) {
-    if (socket && socket.connected) {
-      const res = await emitWithAck('claim_id', { id: myProfile.id, name: myProfile.name });
-      if (res && res.ok) {
-        myProfile.registered = true;
-        localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
-        return myProfile;
-      }
-    } else {
-      localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
-      return myProfile;
-    }
-  }
-
-  const defaultName = (myProfile && myProfile.name)
-    ? myProfile.name
-    : 'User_' + Math.floor(100 + Math.random() * 899);
-
-  if (statusEl) statusEl.innerText = 'Menyiapkan profil obrolan...';
-
-  if (socket && socket.connected) {
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const candidateId = generateCandidateId();
-      const res = await emitWithAck('claim_id', { id: candidateId, name: defaultName });
-      if (res && res.ok) {
-        myProfile = { id: candidateId, name: defaultName, registered: true };
-        localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
-        return myProfile;
-      }
-    }
-  }
-
-  const fallbackId = generateCandidateId();
-  myProfile = { id: fallbackId, name: defaultName, registered: false };
-  localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
-  return myProfile;
-}
-
-function applyTheme(themeName) {
-  const valid = ['emerald', 'midnight', 'sunset', 'aurora'].includes(themeName) ? themeName : 'emerald';
-  document.documentElement.setAttribute('data-theme', valid);
-  localStorage.setItem('jefrichat_theme', valid);
-
-  ['emerald', 'midnight', 'sunset', 'aurora'].forEach(t => {
-    const btn = document.getElementById('themeBtn-' + t);
-    if (!btn) return;
-    if (t === valid) {
-      btn.style.borderColor = 'var(--accent)';
-      btn.style.boxShadow = '0 0 0 1px var(--accent)';
-    } else {
-      btn.style.borderColor = 'var(--border-subtle)';
-      btn.style.boxShadow = 'none';
-    }
-  });
-  updateFilterTabStyles();
-}
-
-function updateFilterTabStyles() {
-  ['all', 'group', 'private'].forEach(t => {
-    const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
-    if (!btn) return;
-    if (t === filterTab) {
-      btn.style.background = 'var(--accent-soft)';
-      btn.style.color = 'var(--accent)';
-    } else {
-      btn.style.background = 'var(--bg-elevated)';
-      btn.style.color = 'var(--text-muted)';
-    }
-  });
-}
-
-function saveBlockedUsers() {
-  try { localStorage.setItem('jefrichat_blocked', JSON.stringify(blockedUsers)); } catch (e) {}
-  updateBlockBadges();
-  renderBlockedList();
-  if (activeRoomId) {
-    refreshBlockUIForActiveRoom();
-    renderMessages(true);
-  }
-}
-
-function isUserBlocked(userId) {
-  if (!userId) return false;
-  return blockedUsers.some(u => u.id.toUpperCase() === String(userId).toUpperCase());
-}
-
-let savedContacts = [];
-try { savedContacts = JSON.parse(localStorage.getItem('jefrichat_contacts') || '[]'); } catch (e) { savedContacts = []; }
-
-let editingAliasTargetId = null;
-
-function saveContactsStorage() {
-  try { localStorage.setItem('jefrichat_contacts', JSON.stringify(savedContacts)); } catch (e) {}
-}
-
-function getContactAlias(userId) {
-  if (!userId) return '';
-  const clean = String(userId).trim().toUpperCase();
-  const found = savedContacts.find(c => String(c.id || '').toUpperCase() === clean);
-  return found && found.alias ? String(found.alias).trim() : '';
-}
-
-function upsertContact(userId, alias, originalName) {
-  const cleanId = String(userId || '').trim().toUpperCase();
-  if (!cleanId || (myProfile && cleanId === myProfile.id)) return;
-  const cleanAlias = String(alias || '').trim();
-  const idx = savedContacts.findIndex(c => String(c.id || '').toUpperCase() === cleanId);
-
-  if (idx >= 0) {
-    if (cleanAlias) savedContacts[idx].alias = cleanAlias;
-    if (originalName) savedContacts[idx].originalName = originalName;
-    savedContacts[idx].updatedAt = Date.now();
-  } else {
-    savedContacts.unshift({
-      id: cleanId,
-      alias: cleanAlias || originalName || cleanId,
-      originalName: originalName || cleanId,
-      updatedAt: Date.now()
-    });
-  }
-  saveContactsStorage();
-
-  const pairId = myProfile ? 'PRV-' + [myProfile.id, cleanId].sort().join('_') : null;
-  rooms.forEach(r => {
-    const rPeer = getPeerIdFromRoom(r);
-    if ((pairId && r.id === pairId) || (rPeer && rPeer === cleanId)) {
-      if (cleanAlias) {
-        r.name = cleanAlias;
-      }
-    }
-  });
-  saveRooms();
-  renderRoomList();
-
-  if (activeRoomId) {
-    const activeR = rooms.find(x => x.id === activeRoomId);
-    if (activeR && getPeerIdFromRoom(activeR) === cleanId) {
-      document.getElementById('activeRoomName').innerText = activeR.name;
-      if (activeR.type === 'private') {
-        document.getElementById('activeRoomAvatar').innerText = activeR.name.charAt(0).toUpperCase();
-      }
-      renderMessages(false);
-    }
-  }
-}
-
-function deleteSavedContact(userId) {
-  const cleanId = String(userId || '').trim().toUpperCase();
-  savedContacts = savedContacts.filter(c => String(c.id || '').toUpperCase() !== cleanId);
-  saveContactsStorage();
-  renderContactsList();
-}
-
-function openContactsModal(prefillId = '', prefillAlias = '') {
-  document.getElementById('saveContactIdInput').value = prefillId || '';
-  document.getElementById('saveContactAliasInput').value = prefillAlias || '';
-  renderContactsList();
-  document.getElementById('contactsModal').classList.remove('hidden');
-}
-
-function saveContactFromModal() {
-  const idVal = (document.getElementById('saveContactIdInput').value || '').trim().toUpperCase();
-  const aliasVal = (document.getElementById('saveContactAliasInput').value || '').trim();
-  if (!idVal) {
-    alert('Masukkan ID teman terlebih dahulu.');
-    return;
-  }
-  if (myProfile && idVal === myProfile.id) {
-    alert('Tidak bisa menyimpan ID sendiri sebagai kontak.');
-    return;
-  }
-  upsertContact(idVal, aliasVal || idVal, idVal);
-  document.getElementById('saveContactIdInput').value = '';
-  document.getElementById('saveContactAliasInput').value = '';
-  renderContactsList();
-}
-
-function chatWithSavedContact(userId, alias) {
-  const cleanId = String(userId || '').trim().toUpperCase();
-  if (!cleanId || !myProfile) return;
-  const pairRoomId = 'PRV-' + [myProfile.id, cleanId].sort().join('_');
-  let existing = rooms.find(r => r.id === pairRoomId);
-  const displayName = alias || getContactAlias(cleanId) || cleanId;
-  if (!existing) {
-    existing = {
-      id: pairRoomId,
-      type: 'private',
-      peerId: cleanId,
-      name: displayName,
-      lastMsg: 'Obrolan dimulai',
-      lastTime: Date.now()
-    };
-    rooms.unshift(existing);
-  } else {
-    existing.name = displayName;
-  }
-  saveRooms();
-  renderRoomList();
-  closeModal('contactsModal');
-  openRoom(pairRoomId);
-}
-
-function renderContactsList() {
-  const box = document.getElementById('contactsListContainer');
-  if (!box) return;
-  box.innerHTML = '';
-
-  if (savedContacts.length === 0) {
-    box.innerHTML = `<div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-4 rounded-2xl text-center text-xs">Belum ada kontak yang disimpan.</div>`;
-    return;
-  }
-
-  savedContacts.forEach(c => {
-    const row = document.createElement('div');
-    row.style.background = 'var(--bg-elevated)';
-    row.style.borderColor = 'var(--border-subtle)';
-    row.className = 'p-3 rounded-2xl border flex items-center justify-between gap-2';
-    row.innerHTML = `
-      <div class="min-w-0 flex-1">
-        <div class="text-xs font-bold truncate">${esc(c.alias || c.id)}</div>
-        <div style="color: var(--text-muted);" class="text-[11px] font-mono truncate">${esc(c.id)}</div>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="chatWithSavedContact('${esc(c.id)}', '${esc(c.alias || c.id)}')" style="background: var(--accent); color: var(--accent-contrast);" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold">Chat</button>
-        <button type="button" onclick="openAliasModalForId('${esc(c.id)}', '${esc(c.alias || '')}')" style="background: var(--bg-hover);" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">🏷️</button>
-        <button type="button" onclick="deleteSavedContact('${esc(c.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-[11px] font-bold">✕</button>
-      </div>
-    `;
-    box.appendChild(row);
-  });
-}
-
-function openAliasModalForId(userId, currentAlias = '') {
-  const cleanId = String(userId || '').trim().toUpperCase();
-  if (!cleanId) return;
-  editingAliasTargetId = cleanId;
-  document.getElementById('aliasTargetIdDisplay').innerText = cleanId;
-  document.getElementById('aliasNameInput').value = currentAlias || getContactAlias(cleanId) || '';
-  document.getElementById('aliasModal').classList.remove('hidden');
-}
-
-function openAliasForActivePeer() {
-  const room = rooms.find(x => x.id === activeRoomId);
-  const peerId = getPeerIdFromRoom(room);
-  if (!peerId) return;
-  openAliasModalForId(peerId, getContactAlias(peerId) || room.name || '');
-}
-
-function saveAliasForTarget() {
-  if (!editingAliasTargetId) return;
-  const val = (document.getElementById('aliasNameInput').value || '').trim();
-  if (!val) {
-    alert('Masukkan nama sebutan terlebih dahulu.');
-    return;
-  }
-  upsertContact(editingAliasTargetId, val, editingAliasTargetId);
-  closeModal('aliasModal');
-  editingAliasTargetId = null;
-}
-
-function clearAliasForTarget() {
-  if (!editingAliasTargetId) return;
-  const cleanId = editingAliasTargetId;
-  savedContacts = savedContacts.filter(c => String(c.id || '').toUpperCase() !== cleanId);
-  saveContactsStorage();
-
-  const pairId = myProfile ? 'PRV-' + [myProfile.id, cleanId].sort().join('_') : null;
-  rooms.forEach(r => {
-    const rPeer = getPeerIdFromRoom(r);
-    if ((pairId && r.id === pairId) || (rPeer && rPeer === cleanId)) {
-      r.name = cleanId;
-    }
-  });
-  saveRooms();
-  renderRoomList();
-  renderContactsList();
-
-  if (activeRoomId) {
-    const activeR = rooms.find(x => x.id === activeRoomId);
-    if (activeR && getPeerIdFromRoom(activeR) === cleanId) {
-      document.getElementById('activeRoomName').innerText = activeR.name;
-      if (activeR.type === 'private') {
-        document.getElementById('activeRoomAvatar').innerText = activeR.name.charAt(0).toUpperCase();
-      }
-      renderMessages(false);
-    }
-  }
-
-  closeModal('aliasModal');
-  editingAliasTargetId = null;
-}
-
-function refreshSavedContactsDropdown() {
-  const wrap = document.getElementById('quickSavedContactsWrap');
-  const sel = document.getElementById('quickSavedContactSelect');
-  if (!wrap || !sel) return;
-  if (savedContacts.length === 0) {
-    wrap.classList.add('hidden');
-    return;
-  }
-  wrap.classList.remove('hidden');
-  sel.innerHTML = '<option value="">-- Pilih kontak tersimpan --</option>';
-  savedContacts.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.id;
-    opt.dataset.alias = c.alias || c.id;
-    opt.textContent = `${c.alias || c.id} (${c.id})`;
-    sel.appendChild(opt);
-  });
-}
-
-function onPickSavedContact() {
-  const sel = document.getElementById('quickSavedContactSelect');
-  if (!sel || !sel.value) return;
-  const opt = sel.options[sel.selectedIndex];
-  document.getElementById('targetPeerIdInput').value = sel.value;
-  if (opt && opt.dataset.alias) {
-    document.getElementById('targetPeerNameInput').value = opt.dataset.alias;
-  }
-}
-
-function getPeerIdFromRoom(room) {
-  if (!room || room.type !== 'private') return null;
-  if (room.peerId) return room.peerId.toUpperCase();
-  const clean = room.id.replace(/^PRV-/, '');
-  const parts = clean.split('_');
-  const other = parts.find(p => p !== (myProfile && myProfile.id));
-  return other ? other.toUpperCase() : null;
-}
-
-function blockUser(userId, displayName) {
-  const cleanId = String(userId || '').trim().toUpperCase();
-  if (!cleanId || (myProfile && cleanId === myProfile.id)) return;
-  if (!isUserBlocked(cleanId)) {
-    blockedUsers.unshift({
-      id: cleanId,
-      name: (displayName || cleanId).trim(),
-      time: Date.now()
-    });
-    saveBlockedUsers();
-  }
-}
-
-function unblockUser(userId) {
-  const cleanId = String(userId || '').trim().toUpperCase();
-  blockedUsers = blockedUsers.filter(u => u.id.toUpperCase() !== cleanId);
-  saveBlockedUsers();
-}
-
-function blockManualId() {
-  const inp = document.getElementById('manualBlockInput');
-  const val = (inp.value || '').trim().toUpperCase();
-  if (!val) return;
-  if (myProfile && val === myProfile.id) {
-    alert('Tidak bisa memblokir ID sendiri.');
-    return;
-  }
-  blockUser(val, val);
-  inp.value = '';
-}
-
-function toggleBlockActivePeer() {
-  const room = rooms.find(x => x.id === activeRoomId);
-  const peerId = getPeerIdFromRoom(room);
-  if (!peerId) return;
-  if (isUserBlocked(peerId)) {
-    unblockUser(peerId);
-  } else {
-    blockUser(peerId, room.name);
-  }
-}
-
-function toggleBlockFromInfo() {
-  toggleBlockActivePeer();
-  refreshBlockUIForActiveRoom();
-}
-
-function refreshBlockUIForActiveRoom() {
-  const room = rooms.find(x => x.id === activeRoomId);
-  const peerId = getPeerIdFromRoom(room);
-  const topBtn = document.getElementById('blockPeerBtn');
-  const infoBtn = document.getElementById('infoBlockBtn');
-  const composer = document.getElementById('chatComposer');
-  const notice = document.getElementById('blockedNoticeBar');
-
-  const aliasTopBtn = document.getElementById('aliasPeerBtn');
-  const aliasInfoBtn = document.getElementById('infoAliasBtn');
-  if (!peerId) {
-    if (aliasTopBtn) aliasTopBtn.classList.add('hidden');
-    if (aliasInfoBtn) aliasInfoBtn.classList.add('hidden');
-    topBtn.classList.add('hidden');
-    infoBtn.classList.add('hidden');
-    composer.classList.remove('hidden');
-    notice.classList.add('hidden');
-    return;
-  }
-
-  const blocked = isUserBlocked(peerId);
-  if (aliasTopBtn) aliasTopBtn.classList.remove('hidden');
-  if (aliasInfoBtn) aliasInfoBtn.classList.remove('hidden');
-  topBtn.classList.remove('hidden');
-  infoBtn.classList.remove('hidden');
-
-  if (blocked) {
-    topBtn.innerText = 'Buka Blokir';
-    topBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 transition';
-    infoBtn.innerText = 'Buka Blokir Pengguna';
-    composer.classList.add('hidden');
-    notice.classList.remove('hidden');
-  } else {
-    topBtn.innerText = 'Blokir';
-    topBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 transition';
-    infoBtn.innerText = 'Blokir Pengguna';
-    composer.classList.remove('hidden');
-    notice.classList.add('hidden');
-  }
-}
-
-function updateBlockBadges() {
-  const count = blockedUsers.length;
-  const b1 = document.getElementById('blockedCountBadge');
-  const b2 = document.getElementById('modalBlockedCount');
-  if (b1) b1.innerText = `${count} diblokir`;
-  if (b2) b2.innerText = `${count} ID`;
-}
-
-function renderBlockedList() {
-  const box = document.getElementById('blockedListContainer');
-  if (!box) return;
-  box.innerHTML = '';
-
-  if (blockedUsers.length === 0) {
-    box.innerHTML = `<div style="background: var(--bg-elevated); color: var(--text-muted);" class="p-4 rounded-2xl text-center text-xs">Belum ada pengguna yang diblokir.</div>`;
-    return;
-  }
-
-  blockedUsers.forEach(u => {
-    const row = document.createElement('div');
-    row.style.background = 'var(--bg-elevated)';
-    row.style.borderColor = 'var(--border-subtle)';
-    row.className = 'p-3 rounded-2xl border flex items-center justify-between gap-2';
-    row.innerHTML = `
-      <div class="min-w-0">
-        <div class="text-xs font-bold truncate">${esc(u.name || u.id)}</div>
-        <div style="color: var(--text-muted);" class="text-[11px] font-mono truncate">${esc(u.id)}</div>
-      </div>
-      <button type="button" onclick="unblockUser('${esc(u.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/30 transition shrink-0">Buka Blokir</button>
-    `;
-    box.appendChild(row);
-  });
-}
-
-function mergeRoomMessages(roomId, incomingList, prepend = false) {
-  if (!roomId || !Array.isArray(incomingList)) return [];
-  const current = roomMessagesCache[roomId] || [];
-  const byId = new Map();
-  if (prepend) {
-    incomingList.forEach((m) => { if (m && m.id) byId.set(m.id, m); });
-    current.forEach((m) => { if (m && m.id) byId.set(m.id, { ...byId.get(m.id), ...m }); });
-  } else {
-    current.forEach((m) => { if (m && m.id) byId.set(m.id, m); });
-    incomingList.forEach((m) => { if (m && m.id) byId.set(m.id, { ...byId.get(m.id), ...m }); });
-  }
-  const merged = Array.from(byId.values()).sort((a, b) => (a.time || 0) - (b.time || 0));
-  roomMessagesCache[roomId] = merged;
-  return merged;
-}
-
-function initRealtimeEngine() {
-  const dot = document.getElementById('syncDot');
-  const label = document.getElementById('syncModeLabel');
-  const serverUrl = getServerUrl();
-
-  if (socket) {
-    try { socket.disconnect(); } catch (e) {}
-    socket = null;
-  }
-
-  if (!serverUrl) {
-    dot.style.background = '#f59e0b';
-    label.innerText = 'Relay Lokal';
-    label.style.color = '#fbbf24';
-    return;
-  }
-
-  try {
-    socket = io(serverUrl, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionDelay: 1200,
-      reconnectionDelayMax: 5000,
-      timeout: 20000
-    });
-
-    bindCallSocketEvents();
-
-    socket.on('connect', () => {
-      dot.style.background = 'var(--accent)';
-      label.innerText = 'Online';
-      label.style.color = 'var(--accent)';
-      if (myProfile && myProfile.id) {
-        socket.emit('update_profile', { id: myProfile.id, name: myProfile.name });
-      }
-      if (activeRoomId) {
-        socket.emit('join_room', { roomId: activeRoomId, limit: INITIAL_MSG_BATCH });
-      }
-    });
-
-    socket.on('disconnect', () => {
-      dot.style.background = '#f59e0b';
-      label.innerText = 'Terputus';
-      label.style.color = '#fbbf24';
-    });
-
-    socket.on('connect_error', () => {
-      dot.style.background = '#ef4444';
-      label.innerText = 'Gagal Konek';
-      label.style.color = '#f87171';
-    });
-
-    socket.on('room_history', async ({ roomId, messages, hasMore }) => {
-      if (!roomId || !Array.isArray(messages)) return;
-      const filtered = messages.filter(
-        (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
-      );
-      if (filtered.length > 0) {
-        await idbPutMessages(roomId, filtered);
-        mergeRoomMessages(roomId, filtered, false);
-      }
-      if (typeof hasMore === 'boolean') {
-        roomHasMoreMap[roomId] = roomHasMoreMap[roomId] || hasMore;
-      }
-
-      const activeList = (roomMessagesCache[roomId] || []).filter(
-        (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
-      );
-      if (activeList.length > 0) {
-        const last = activeList[activeList.length - 1];
-        scheduleRoomPreviewUpdate(roomId, last.audio ? '🎤 Voice Note' : (last.video ? '🎬 Video' : (last.image ? '📷 Foto' : last.text)), last.time);
-      }
-
-      if (activeRoomId === roomId) {
-        renderMessages(true);
-      }
-    });
-
-    socket.on('older_messages', async ({ roomId, messages, hasMore }) => {
-      if (!roomId || !Array.isArray(messages)) return;
-      const olderFiltered = messages.filter(
-        (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
-      );
-      if (olderFiltered.length > 0) {
-        await idbPutMessages(roomId, olderFiltered);
-        mergeRoomMessages(roomId, olderFiltered, true);
-      }
-      roomHasMoreMap[roomId] = Boolean(hasMore);
-
-      if (activeRoomId === roomId) {
-        const box = document.getElementById('messagesContainer');
-        const prevHeight = box.scrollHeight;
-        const prevTop = box.scrollTop;
-        renderMessages(false);
-        const newHeight = box.scrollHeight;
-        box.scrollTop = prevTop + (newHeight - prevHeight);
-      }
-    });
-
-    socket.on('new_message', async (msg) => {
-      if (!msg || !msg.id || !msg.roomId || isMessageHiddenForMe(msg)) return;
-      if (myProfile && msg.senderId !== myProfile.id && isUserBlocked(msg.senderId)) return;
-
-      const isIncomingPrivate =
-        myProfile &&
-        msg.senderId &&
-        msg.senderId !== myProfile.id &&
-        String(msg.roomId).startsWith('PRV-');
-
-      if (isIncomingPrivate && !rooms.some(r => r.id === msg.roomId)) {
-        const senderCleanId = String(msg.senderId).toUpperCase();
-        const savedAlias = getContactAlias(senderCleanId);
-        rooms.unshift({
-          id: msg.roomId,
-          type: 'private',
-          peerId: senderCleanId,
-          name: savedAlias || msg.senderName || senderCleanId,
-          lastMsg: (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : (msg.text || 'Obrolan dimulai'))),
-          lastTime: msg.time || Date.now()
-        });
-        saveRooms();
-        renderRoomList();
-        if (socket && socket.connected) {
-          socket.emit('join_room', { roomId: msg.roomId, limit: INITIAL_MSG_BATCH });
-        }
-      }
-
-      mergeRoomMessages(msg.roomId, [msg], false);
-      await idbPutMessages(msg.roomId, [msg]);
-
-      scheduleRoomPreviewUpdate(msg.roomId, (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : msg.text)), msg.time);
-
-      if (activeRoomId === msg.roomId) {
-        enqueueIncomingMessage(msg);
-      }
-      notifyApkNative(msg);
-    });
-
-    socket.on('message_deleted', ({ msgId, roomId }) => {
-      if (!msgId || !roomId) return;
-      removeMessageFromUiAndCache(roomId, msgId);
-    });
-  } catch (e) {
-    dot.style.background = '#ef4444';
-    label.innerText = 'Error Koneksi';
-  }
-}
-
-function notifyApkNative(msg) {
-  if ((myProfile && msg.senderId === myProfile.id) || isUserBlocked(msg.senderId)) return;
-  try {
-    if (window.AndroidBridge && typeof window.AndroidBridge.onNewMessage === 'function') {
-      window.AndroidBridge.onNewMessage(JSON.stringify(msg));
-    }
-  } catch (e) {}
-}
-
-function saveRooms() {
-  try { localStorage.setItem('jefrichat_rooms', JSON.stringify(rooms)); } catch (e) {}
-}
-
-function getRoomMessages(roomId) {
-  return roomMessagesCache[roomId] || [];
-}
-
-function scheduleRoomPreviewUpdate(roomId, text, time) {
-  const r = rooms.find(x => x.id === roomId);
-  if (!r) return;
-  r.lastMsg = text;
-  r.lastTime = time;
-  if (roomListTimer) return;
-  roomListTimer = setTimeout(() => {
-    roomListTimer = null;
-    rooms.sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
-    saveRooms();
-    renderRoomList();
-  }, 180);
-}
-
-function setFilterTab(tab) {
-  filterTab = tab;
-  updateFilterTabStyles();
-  renderRoomList();
-}
-
-function renderRoomList() {
-  const box = document.getElementById('roomListBox');
-  const q = (document.getElementById('searchRoomInput').value || '').toLowerCase().trim();
-  box.innerHTML = '';
-
-  const filtered = rooms.filter(r => {
-    if (filterTab !== 'all' && r.type !== filterTab) return false;
-    if (q && !r.name.toLowerCase().includes(q) && !r.id.toLowerCase().includes(q)) return false;
-    return true;
-  });
-
-  if (filtered.length === 0) {
-    box.innerHTML = `<div style="color: var(--text-muted);" class="p-8 text-center text-xs">Tidak ada obrolan ditemukan.</div>`;
-    return;
-  }
-
-  filtered.forEach(r => {
-    const active = r.id === activeRoomId;
-    const peerId = getPeerIdFromRoom(r);
-    const blocked = peerId ? isUserBlocked(peerId) : false;
-
-    const item = document.createElement('div');
-    item.style.background = active ? 'var(--bg-hover)' : 'transparent';
-    item.className = 'px-3.5 py-3 rounded-2xl flex items-center gap-3 cursor-pointer transition-all duration-200 hover:brightness-110';
-    item.onmouseenter = () => { if (!active) item.style.background = 'var(--bg-elevated)'; };
-    item.onmouseleave = () => { if (!active) item.style.background = 'transparent'; };
-    item.onclick = () => openRoom(r.id);
-
-    const avatarBg = r.type === 'group'
-      ? 'background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;'
-      : 'background: var(--accent); color: var(--accent-contrast);';
-    const badge = r.type === 'group' ? '👥' : r.name.charAt(0).toUpperCase();
-    const timeStr = r.lastTime ? formatClock(r.lastTime) : '';
-
-    item.innerHTML = `
-      <div style="${avatarBg}" class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-base shrink-0 shadow">${badge}</div>
-      <div class="flex-1 min-w-0">
+      <div style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="p-3.5 rounded-2xl space-y-1.5 text-xs">
+        <div style="color: var(--text-muted);">Seri Aktif</div>
         <div class="flex items-center justify-between gap-2">
-          <span class="font-bold text-sm truncate">${esc(r.name)}</span>
-          <span style="color: var(--text-muted);" class="text-[11px] shrink-0">${timeStr}</span>
+          <span id="profileSeriesDisplay" style="color: var(--accent);" class="font-mono font-extrabold text-sm">-</span>
+          <button type="button" onclick="copyMySeriesId()" style="background: var(--bg-hover);" class="px-3 py-1 rounded-full text-[11px] font-bold">Salin</button>
         </div>
-        <div class="flex items-center justify-between gap-2 mt-0.5">
-          <span style="color: var(--text-muted);" class="text-xs truncate">${blocked ? '🚫 Diblokir' : esc(r.lastMsg || 'Ketuk untuk mulai')}</span>
-          <span style="background: var(--bg-app); color: var(--text-muted);" class="text-[10px] font-mono px-2 py-0.5 rounded-lg shrink-0">${esc(r.id)}</span>
+        <div style="color: var(--text-muted);" class="text-[11px] pt-1">Catat seri dan password agar akun bisa dipulihkan kapan saja.</div>
+      </div>
+
+      <div class="space-y-2">
+        <button type="button" onclick="closeModal('profileModal'); openSeriesAuthModal('old', true);" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-full py-2.5 rounded-full text-xs font-bold">
+          Masuk ke Seri Lama
+        </button>
+        <button type="button" onclick="logoutLocalSession()" class="w-full py-2.5 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200">
+          Keluar dari Perangkat Ini
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Akses Seri: Seri Baru / Seri Lama -->
+  <div id="seriesAuthModal" class="hidden fixed inset-0 z-[98] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="modal-animate border w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Masuk ke JefriChat</h3>
+        <button type="button" id="closeSeriesModalBtn" onclick="closeSeriesAuthModal()" style="background: var(--bg-elevated);" class="hidden w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full text-xs font-bold" style="background: var(--bg-elevated);">
+        <button type="button" id="modeNewSeriesBtn" onclick="switchSeriesAuthMode('new')" style="background: var(--accent); color: var(--accent-contrast);" class="py-2 rounded-full transition">Seri Baru</button>
+        <button type="button" id="modeOldSeriesBtn" onclick="switchSeriesAuthMode('old')" style="color: var(--text-muted);" class="py-2 rounded-full transition">Seri Lama</button>
+      </div>
+
+      <div id="newSeriesPanel" class="space-y-3">
+        <div style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="p-3 rounded-2xl text-xs space-y-1">
+          <div style="color: var(--text-muted);">Seri Otomatis</div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="generatedNewSeriesId" style="color: var(--accent);" class="font-mono font-extrabold text-sm">JFR-...</span>
+            <button type="button" onclick="regenerateNewSeriesCandidate()" style="background: var(--bg-hover);" class="px-3 py-1 rounded-full text-[11px] font-bold">Acak Ulang</button>
+          </div>
         </div>
+
+        <div>
+          <label style="color: var(--text-muted);" class="block text-xs mb-1 font-medium">Nama</label>
+          <input type="text" id="newSeriesNameInput" placeholder="Nama kamu..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none" />
+        </div>
+
+        <div>
+          <label style="color: var(--text-muted);" class="block text-xs mb-1 font-medium">Password Seri (min. 4 karakter)</label>
+          <input type="password" id="newSeriesPassInput" placeholder="Buat password..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none" />
+        </div>
+
+        <div id="seriesAuthErrorNew" class="hidden text-xs text-rose-600 font-semibold"></div>
+
+        <button type="button" id="btnSubmitNewSeries" onclick="submitNewSeries()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-full shadow-xs">
+          Simpan &amp; Mulai
+        </button>
       </div>
-    `;
-    box.appendChild(item);
-  });
-}
 
-async function openRoom(roomId) {
-  activeRoomId = roomId;
-  const r = rooms.find(x => x.id === roomId);
-  if (!r) return;
+      <div id="oldSeriesPanel" class="hidden space-y-3">
+        <div>
+          <label style="color: var(--text-muted);" class="block text-xs mb-1 font-medium">Seri Lama</label>
+          <input type="text" id="oldSeriesIdInput" placeholder="Contoh: JFR-AB12CD3E" style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm uppercase font-mono focus:outline-none" />
+        </div>
 
-  if (window.innerWidth < 768) {
-    document.getElementById('leftPane').classList.add('hidden');
-    document.getElementById('rightPane').classList.remove('hidden');
-    document.getElementById('rightPane').classList.add('flex');
-  }
+        <div>
+          <label style="color: var(--text-muted);" class="block text-xs mb-1 font-medium">Password</label>
+          <input type="password" id="oldSeriesPassInput" placeholder="Masukkan password..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full px-3.5 py-2.5 border rounded-2xl text-sm focus:outline-none" />
+        </div>
 
-  document.getElementById('welcomeScreen').classList.add('hidden');
-  document.getElementById('activeChatArea').classList.remove('hidden');
+        <div id="seriesAuthErrorOld" class="hidden text-xs text-rose-600 font-semibold"></div>
 
-  const av = document.getElementById('activeRoomAvatar');
-  if (r.type === 'group') {
-    av.style.background = 'linear-gradient(135deg, #6366f1, #8b5cf6)';
-    av.style.color = '#fff';
-    av.innerText = '👥';
-  } else {
-    av.style.background = 'var(--accent)';
-    av.style.color = 'var(--accent-contrast)';
-    av.innerText = r.name.charAt(0).toUpperCase();
-  }
-
-  document.getElementById('activeRoomName').innerText = r.name;
-  document.getElementById('activeRoomSub').innerText = r.type === 'group'
-    ? `Grup • ${r.id}`
-    : `Privat • ${r.id}`;
-
-  const vCallBtn = document.getElementById('voiceCallBtn');
-  const vidCallBtn = document.getElementById('videoCallBtn');
-  if (vCallBtn && vidCallBtn) {
-    const canCall = r.type === 'private';
-    vCallBtn.classList.toggle('hidden', !canCall);
-    vidCallBtn.classList.toggle('hidden', !canCall);
-  }
-
-  renderedMsgIds.clear();
-  incomingQueue = [];
-
-  cancelReply();
-  clearImageAttachment();
-  refreshBlockUIForActiveRoom();
-  renderRoomList();
-
-  const localHistory = await idbGetRoomMessages(roomId, INITIAL_MSG_BATCH);
-  if (activeRoomId === roomId) {
-    mergeRoomMessages(roomId, localHistory.messages || [], false);
-    roomHasMoreMap[roomId] = Boolean(localHistory.hasMore);
-    renderMessages(true);
-  }
-
-  if (socket && socket.connected) {
-    socket.emit('join_room', { roomId, limit: INITIAL_MSG_BATCH });
-  }
-}
-
-function backToListMobile() {
-  activeRoomId = null;
-  renderedMsgIds.clear();
-  incomingQueue = [];
-  document.getElementById('rightPane').classList.add('hidden');
-  document.getElementById('rightPane').classList.remove('flex');
-  document.getElementById('leftPane').classList.remove('hidden');
-  renderRoomList();
-}
-
-function isNearBottom(el, threshold = 140) {
-  return (el.scrollHeight - el.scrollTop - el.clientHeight) <= threshold;
-}
-
-function buildMessageElement(msg, animate = false) {
-  const isMe = myProfile && msg.senderId === myProfile.id;
-  const row = document.createElement('div');
-  row.dataset.msgId = msg.id;
-  row.style.contentVisibility = 'auto';
-  row.style.containIntrinsicSize = 'auto 56px';
-  row.className = `${animate ? 'msg-animate ' : ''}flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
-
-  const bubble = document.createElement('div');
-  bubble.className = `max-w-[82%] sm:max-w-[68%] px-3.5 py-2 text-sm leading-relaxed ${isMe ? 'bubble-out' : 'bubble-in'}`;
-
-  let html = '';
-  if (!isMe) {
-    const actionLabel = isUserBlocked(msg.senderId) ? 'Diblokir' : 'Blokir';
-    const customAlias = getContactAlias(msg.senderId);
-    const shownSenderName = customAlias || msg.senderName;
-    html += `<div class="flex items-center justify-between gap-2 mb-1">
-      <span style="color: var(--accent);" class="text-[11px] font-bold truncate">${esc(shownSenderName)} <span style="color: var(--text-muted);" class="font-normal text-[10px]">(${esc(msg.senderId)})</span></span>
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="event.stopPropagation(); openAliasModalForId('${esc(msg.senderId)}', '${esc(customAlias || msg.senderName)}')" style="background: var(--bg-elevated);" class="text-[10px] px-1.5 py-0.5 rounded opacity-85 hover:opacity-100 transition">🏷️</button>
-        <button type="button" onclick="event.stopPropagation(); blockUser('${esc(msg.senderId)}', '${esc(shownSenderName)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition">${actionLabel}</button>
+        <button type="button" id="btnSubmitOldSeries" onclick="submitOldSeriesLogin()" style="background: var(--accent); color: var(--accent-contrast);" class="w-full py-2.5 font-bold text-xs rounded-full shadow-xs">
+          Masuk
+        </button>
       </div>
-    </div>`;
-  }
+    </div>
+  </div>
 
-  if (msg.replyTo) {
-    html += `<div style="border-color: var(--accent); background: rgba(16, 32, 28, 0.05);" class="mb-1.5 p-2 rounded-xl border-l-4 text-xs">
-      <div style="color: var(--accent);" class="font-bold text-[11px]">${esc(msg.replyTo.senderName)}</div>
-      <div class="opacity-80 truncate">${esc(msg.replyTo.text)}</div>
-    </div>`;
-  }
+  <script>
+    const SUPABASE_URL = 'https://rowmkocdhsdaamczyytr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_LW4k5RBVS9qnEcC3XvyN0w_MfjmJA9K';
 
-  if (msg.video) {
-    html += `<div class="relative mb-1.5 rounded-xl overflow-hidden bg-black/80 max-w-[260px]">
-      <video src="${msg.video}" preload="metadata" playsinline muted class="rounded-xl max-h-64 w-auto object-contain"></video>
-      <button type="button" data-open-video="1" style="background: rgba(0,0,0,0.62);" class="absolute inset-0 flex items-center justify-center text-white hover:bg-black/45 transition">
-        <span class="w-12 h-12 rounded-full bg-white/90 text-[#06120f] flex items-center justify-center text-lg font-extrabold shadow-lg">▶</span>
-      </button>
-    </div>`;
-  } else if (msg.image) {
-    html += `<img data-chat-img="1" src="${msg.image}" alt="Foto" loading="lazy" decoding="async" class="rounded-xl max-h-64 w-auto object-contain mb-1.5 cursor-zoom-in hover:brightness-95 transition">`;
-  }
+    const sbCourier = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          realtime: { params: { eventsPerSecond: 20 } }
+        })
+      : null;
 
-  html += `<div class="flex flex-wrap items-end justify-end gap-2">
-    <span class="whitespace-pre-wrap break-words text-left flex-1 min-w-[60px]">${esc(msg.text || '')}</span>
-    <span class="text-[10px] opacity-65 shrink-0 flex items-center gap-1 select-none">
-      ${formatClock(msg.time)}
-      ${isMe ? '<span class="font-bold">✓✓</span>' : ''}
-    </span>
-  </div>`;
+    let sbPendingChannel = null;
+    let sbBroadcastChannel = null;
 
-  bubble.innerHTML = html;
-  bubble.ondblclick = () => setReply(msg);
-  bubble.oncontextmenu = (ev) => {
-    ev.preventDefault();
-    openDeleteMsgModal(msg);
-  };
-  let pressTimer = null;
-  bubble.addEventListener('touchstart', () => {
-    clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => {
-      openDeleteMsgModal(msg);
-    }, 520);
-  }, { passive: true });
-  bubble.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
-  bubble.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
-  const senderDisplay = isMe ? (myProfile?.name || 'Saya') : (getContactAlias(msg.senderId) || msg.senderName || msg.senderId);
-  const metaInfo = `${msg.senderId || ''} • ${formatClock(msg.time)}`;
+    const IDB_NAME = 'JefriChatApp_Store';
+    const IDB_VERSION = 1;
+    let idb = null;
 
-  const imgEl = bubble.querySelector('img[data-chat-img="1"]');
-  if (imgEl && msg.image) {
-    imgEl.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      openImageLightbox(msg.image, senderDisplay, metaInfo, 'image');
-    });
-  }
-
-  const openVidBtn = bubble.querySelector('button[data-open-video="1"]');
-  const inlineVidEl = bubble.querySelector('video');
-  if (msg.video && (openVidBtn || inlineVidEl)) {
-    const triggerOpenVideo = (ev) => {
-      ev.stopPropagation();
-      openImageLightbox(msg.video, senderDisplay, metaInfo, 'video');
-    };
-    openVidBtn?.addEventListener('click', triggerOpenVideo);
-    inlineVidEl?.addEventListener('click', triggerOpenVideo);
-  }
-  row.appendChild(bubble);
-  return row;
-}
-
-function enqueueIncomingMessage(msg) {
-  if (!msg || !msg.id || renderedMsgIds.has(msg.id)) return;
-  incomingQueue.push(msg);
-  if (flushRafId) return;
-  flushRafId = requestAnimationFrame(() => {
-    flushRafId = null;
-    if (!activeRoomId || incomingQueue.length === 0) {
-      incomingQueue = [];
-      return;
+    function openLocalDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('messages')) {
+            const msgStore = database.createObjectStore('messages', { keyPath: 'id' });
+            msgStore.createIndex('peerId', 'peerId', { unique: false });
+          }
+          if (!database.objectStoreNames.contains('contacts')) {
+            database.createObjectStore('contacts', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('bot_messages')) {
+            database.createObjectStore('bot_messages', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          idb = e.target.result;
+          resolve(idb);
+        };
+        req.onerror = () => reject(req.error);
+      });
     }
-    const box = document.getElementById('messagesContainer');
-    const shouldStickBottom = isNearBottom(box);
-    const batch = incomingQueue.splice(0, incomingQueue.length);
-    const frag = document.createDocumentFragment();
-    const animateItems = batch.length <= 4;
 
-    batch.forEach(m => {
-      if (m.roomId !== activeRoomId || renderedMsgIds.has(m.id)) return;
-      renderedMsgIds.add(m.id);
-      frag.appendChild(buildMessageElement(m, animateItems));
-    });
+    function idbPut(storeName, value) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve(false);
+        const tx = idb.transaction([storeName], 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
 
-    box.appendChild(frag);
+    function idbDelete(storeName, key) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve(false);
+        const tx = idb.transaction([storeName], 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
 
-    if (shouldStickBottom) {
+    function idbClear(storeName) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve(false);
+        const tx = idb.transaction([storeName], 'readwrite');
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve([]);
+        const tx = idb.transaction([storeName], 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    let myProfile = null;
+    let contacts = [];
+    let allMessages = [];
+    let botMessages = [];
+    let activePeerId = null;
+    let currentSeriesMode = 'new';
+    let seriesAllowClose = false;
+
+    try {
+      myProfile = JSON.parse(localStorage.getItem('jefrichat_profile') || 'null');
+    } catch (_) {
+      myProfile = null;
+    }
+
+    function setConnectionBadge(online, label) {
+      const badge = document.getElementById('connBadge');
+      if (!badge) return;
+      if (online) {
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700';
+        badge.innerText = label || 'Online';
+      } else {
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-700';
+        badge.innerText = label || 'Offline';
+      }
+    }
+
+    function generateCandidateId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let rand = '';
+      for (let i = 0; i < 6; i++) {
+        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const suffix = Date.now().toString(36).slice(-2).toUpperCase();
+      return `JFR-${rand}${suffix}`;
+    }
+
+    async function sha256Hex(text) {
+      const buf = new TextEncoder().encode(String(text));
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    function openSeriesAuthModal(defaultMode = 'new', allowClose = false) {
+      currentSeriesMode = defaultMode === 'old' ? 'old' : 'new';
+      seriesAllowClose = Boolean(allowClose);
+      document.getElementById('closeSeriesModalBtn')?.classList.toggle('hidden', !seriesAllowClose);
+
+      const errNew = document.getElementById('seriesAuthErrorNew');
+      const errOld = document.getElementById('seriesAuthErrorOld');
+      if (errNew) { errNew.classList.add('hidden'); errNew.innerText = ''; }
+      if (errOld) { errOld.classList.add('hidden'); errOld.innerText = ''; }
+
+      const nameInp = document.getElementById('newSeriesNameInput');
+      if (nameInp && !nameInp.value.trim()) {
+        nameInp.value = (myProfile && myProfile.name) || ('User_' + Math.floor(100 + Math.random() * 899));
+      }
+
+      regenerateNewSeriesCandidate();
+      switchSeriesAuthMode(currentSeriesMode);
+      document.getElementById('seriesAuthModal')?.classList.remove('hidden');
+    }
+
+    function closeSeriesAuthModal() {
+      if (!seriesAllowClose) return;
+      closeModal('seriesAuthModal');
+    }
+
+    function switchSeriesAuthMode(mode) {
+      currentSeriesMode = mode === 'old' ? 'old' : 'new';
+      const btnNew = document.getElementById('modeNewSeriesBtn');
+      const btnOld = document.getElementById('modeOldSeriesBtn');
+      const pNew = document.getElementById('newSeriesPanel');
+      const pOld = document.getElementById('oldSeriesPanel');
+
+      if (currentSeriesMode === 'new') {
+        btnNew.style.background = 'var(--accent)';
+        btnNew.style.color = 'var(--accent-contrast)';
+        btnOld.style.background = 'transparent';
+        btnOld.style.color = 'var(--text-muted)';
+        pNew.classList.remove('hidden');
+        pOld.classList.add('hidden');
+      } else {
+        btnOld.style.background = 'var(--accent)';
+        btnOld.style.color = 'var(--accent-contrast)';
+        btnNew.style.background = 'transparent';
+        btnNew.style.color = 'var(--text-muted)';
+        pOld.classList.remove('hidden');
+        pNew.classList.add('hidden');
+      }
+    }
+
+    function regenerateNewSeriesCandidate() {
+      const el = document.getElementById('generatedNewSeriesId');
+      if (el) el.innerText = generateCandidateId();
+    }
+
+    async function submitNewSeries() {
+      const errEl = document.getElementById('seriesAuthErrorNew');
+      const btn = document.getElementById('btnSubmitNewSeries');
+      const sid = (document.getElementById('generatedNewSeriesId')?.innerText || '').trim().toUpperCase();
+      const displayName = (document.getElementById('newSeriesNameInput')?.value || '').trim() || sid;
+      const password = document.getElementById('newSeriesPassInput')?.value || '';
+
+      errEl.classList.add('hidden');
+      if (password.length < 4) {
+        errEl.innerText = 'Password minimal 4 karakter.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!sbCourier) {
+        errEl.innerText = 'Koneksi belum siap.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      const { data: existing } = await sbCourier
+        .from('series_accounts')
+        .select('series_id')
+        .eq('series_id', sid)
+        .maybeSingle();
+
+      if (existing) {
+        btn.disabled = false;
+        btn.innerText = 'Simpan & Mulai';
+        regenerateNewSeriesCandidate();
+        errEl.innerText = 'Seri sudah dipakai, otomatis diacak ulang. Klik Simpan & Mulai lagi.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const salt = crypto.randomUUID().replace(/-/g, '');
+      const passHash = await sha256Hex(`${salt}:${password}`);
+
+      const { error } = await sbCourier.from('series_accounts').insert({
+        series_id: sid,
+        display_name: displayName,
+        pass_hash: passHash,
+        salt,
+        updated_at: new Date().toISOString()
+      });
+
+      btn.disabled = false;
+      btn.innerText = 'Simpan & Mulai';
+
+      if (error) {
+        errEl.innerText = 'Gagal menyimpan: ' + error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      myProfile = { id: sid, name: displayName, registered: true };
+      localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+      document.getElementById('newSeriesPassInput').value = '';
+      seriesAllowClose = true;
+      closeModal('seriesAuthModal');
+      await activateUserSession();
+    }
+
+    async function submitOldSeriesLogin() {
+      const errEl = document.getElementById('seriesAuthErrorOld');
+      const btn = document.getElementById('btnSubmitOldSeries');
+      const sid = (document.getElementById('oldSeriesIdInput')?.value || '').trim().toUpperCase();
+      const password = document.getElementById('oldSeriesPassInput')?.value || '';
+
+      errEl.classList.add('hidden');
+      if (!sid || !password) {
+        errEl.innerText = 'Seri dan password wajib diisi.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Memeriksa...';
+
+      const { data: row, error } = await sbCourier
+        .from('series_accounts')
+        .select('series_id, display_name, pass_hash, salt')
+        .eq('series_id', sid)
+        .maybeSingle();
+
+      btn.disabled = false;
+      btn.innerText = 'Masuk';
+
+      if (error || !row) {
+        errEl.innerText = 'Seri tidak ditemukan.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const checkHash = await sha256Hex(`${row.salt}:${password}`);
+      if (checkHash !== row.pass_hash) {
+        errEl.innerText = 'Password salah.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      myProfile = { id: row.series_id, name: row.display_name || row.series_id, registered: true };
+      localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+      document.getElementById('oldSeriesPassInput').value = '';
+      seriesAllowClose = true;
+      closeModal('seriesAuthModal');
+      await activateUserSession();
+    }
+
+    function logoutLocalSession() {
+      localStorage.removeItem('jefrichat_profile');
+      location.reload();
+    }
+
+    // Kurir Supabase: simpan sementara di pending_events -> kirim saat online -> langsung hapus
+    async function ensureContactExists(peerId, fallbackName = '') {
+      const pid = String(peerId || '').trim().toUpperCase();
+      if (!pid || (myProfile && pid === myProfile.id)) return;
+      let existing = contacts.find((c) => c.id === pid);
+      if (!existing) {
+        existing = { id: pid, name: fallbackName || pid, updatedAt: Date.now() };
+        contacts.push(existing);
+        await idbPut('contacts', existing);
+      } else if (fallbackName && existing.name === existing.id) {
+        existing.name = fallbackName;
+        existing.updatedAt = Date.now();
+        await idbPut('contacts', existing);
+      }
+    }
+
+    async function handleIncomingCourierEvent(eventType, payload, pendingRowId = null) {
+      if (eventType === 'new_message' && payload && payload.id) {
+        const senderId = String(payload.senderId || '').trim().toUpperCase();
+        const normalizedMsg = {
+          ...payload,
+          peerId: senderId,
+          time: Number(payload.time) || Date.now()
+        };
+
+        await ensureContactExists(senderId, payload.senderName || senderId);
+        await idbPut('messages', normalizedMsg);
+
+        if (!allMessages.some((m) => m.id === normalizedMsg.id)) {
+          allMessages.push(normalizedMsg);
+        }
+
+        renderChatList();
+        if (activePeerId === senderId) {
+          renderMessages();
+        }
+      } else if (eventType === 'message_deleted' && payload && payload.msgId) {
+        await idbDelete('messages', payload.msgId);
+        allMessages = allMessages.filter((m) => m.id !== payload.msgId);
+        renderChatList();
+        renderMessages();
+      }
+
+      if (pendingRowId && sbCourier) {
+        await sbCourier.from('pending_events').delete().eq('id', pendingRowId);
+      }
+    }
+
+    async function flushPendingQueue(userId) {
+      if (!sbCourier || !userId) return;
+      const uid = String(userId).trim().toUpperCase();
+
+      const { data: rows, error } = await sbCourier
+        .from('pending_events')
+        .select('id, event_type, payload')
+        .eq('recipient_id', uid)
+        .order('id', { ascending: true });
+
+      if (error || !Array.isArray(rows) || rows.length === 0) return;
+
+      for (const row of rows) {
+        await handleIncomingCourierEvent(row.event_type, row.payload, row.id);
+      }
+    }
+
+    async function startSupabaseCourier(userId) {
+      if (!sbCourier || !userId) return;
+      const uid = String(userId).trim().toUpperCase();
+
+      if (sbPendingChannel) {
+        await sbCourier.removeChannel(sbPendingChannel);
+        sbPendingChannel = null;
+      }
+      if (sbBroadcastChannel) {
+        await sbCourier.removeChannel(sbBroadcastChannel);
+        sbBroadcastChannel = null;
+      }
+
+      await flushPendingQueue(uid);
+
+      sbPendingChannel = sbCourier
+        .channel(`courier-pending-${uid}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'pending_events',
+            filter: `recipient_id=eq.${uid}`
+          },
+          async (change) => {
+            if (!change.new) return;
+            await handleIncomingCourierEvent(
+              change.new.event_type,
+              change.new.payload,
+              change.new.id
+            );
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            setConnectionBadge(true, 'Online');
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setConnectionBadge(false, 'Terputus');
+          }
+        });
+
+      sbBroadcastChannel = sbCourier
+        .channel(`courier-user-${uid}`)
+        .on('broadcast', { event: 'courier_event' }, async ({ payload }) => {
+          if (!payload) return;
+          await handleIncomingCourierEvent(payload.eventType, payload.data, null);
+        })
+        .subscribe();
+    }
+
+    async function sendCourierPayload(targetPeerId, eventType, dataObj) {
+      const targetId = String(targetPeerId || '').trim().toUpperCase();
+      if (!sbCourier || !targetId) return;
+
+      await sbCourier.from('pending_events').insert({
+        recipient_id: targetId,
+        event_type: eventType,
+        payload: dataObj
+      });
+    }
+
+    // Jeff Bot AI bawaan (bebas Not Found)
+    async function openJeffBotModal() {
+      if (botMessages.length === 0) {
+        const greeting = {
+          id: 'BOT-GREET-1',
+          from: 'bot',
+          text: 'Halo! Aku Jeff Bot AI. Ada yang bisa kubantu hari ini?',
+          time: Date.now()
+        };
+        botMessages.push(greeting);
+        await idbPut('bot_messages', greeting);
+      }
+      document.getElementById('jeffBotModal').classList.remove('hidden');
+      renderJeffBotMessages();
+    }
+
+    async function clearJeffBotChat() {
+      botMessages = [];
+      await idbClear('bot_messages');
+      await openJeffBotModal();
+    }
+
+    function generateJeffBotReply(promptText) {
+      const q = promptText.toLowerCase().trim();
+      if (/halo|hai|hi|pagi|siang|sore|malam/.test(q)) {
+        return 'Halo! Senang ngobrol denganmu. Mau bahas apa nih?';
+      }
+      if (/seri|password|akun|login/.test(q)) {
+        return 'Seri akunmu bisa kamu lihat di menu Akun (⚙️). Pastikan seri dan password disimpan supaya gampang login lagi kalau ganti atau reset perangkat.';
+      }
+      if (q.includes('?') || q.endsWith('kah') || q.endsWith('apa')) {
+        return `Pertanyaan bagus soal "${promptText}". Coba beri tahu detail konteksnya biar aku bisa bantu jawab lebih tepat!`;
+      }
+      return `Siap, aku sudah mencatat pesanmu: "${promptText}". Mau kita lanjutkan atau bahas hal lain?`;
+    }
+
+    async function handleJeffBotSend(e) {
+      e.preventDefault();
+      const inp = document.getElementById('jeffBotInput');
+      const text = (inp.value || '').trim();
+      if (!text) return;
+
+      inp.value = '';
+      const userMsg = {
+        id: 'BOT-U-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        from: 'user',
+        text,
+        time: Date.now()
+      };
+      botMessages.push(userMsg);
+      await idbPut('bot_messages', userMsg);
+      renderJeffBotMessages();
+
+      setTimeout(async () => {
+        const botMsg = {
+          id: 'BOT-A-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          from: 'bot',
+          text: generateJeffBotReply(text),
+          time: Date.now()
+        };
+        botMessages.push(botMsg);
+        await idbPut('bot_messages', botMsg);
+        renderJeffBotMessages();
+      }, 280);
+    }
+
+    function renderJeffBotMessages() {
+      const box = document.getElementById('jeffBotMessages');
+      if (!box) return;
+      box.innerHTML = botMessages.map((m) => {
+        const isUser = m.from === 'user';
+        return `
+          <div class="flex flex-col ${isUser ? 'items-end' : 'items-start'}">
+            <div style="background: ${isUser ? 'var(--accent)' : 'var(--bg-panel)'}; color: ${isUser ? 'var(--accent-contrast)' : 'var(--text-main)'}; border: 1px solid var(--border-subtle);" class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed shadow-2xs">
+              ${escapeHtml(m.text)}
+            </div>
+          </div>
+        `;
+      }).join('');
       box.scrollTop = box.scrollHeight;
     }
-  });
-}
 
-async function loadOlderMessagesFromServer() {
-  if (!activeRoomId) return;
-  const cached = getRoomMessages(activeRoomId);
-  const oldestTime = cached.length > 0 ? cached[0].time : Date.now();
-
-  const olderLocal = await idbGetRoomMessages(activeRoomId, LOAD_MORE_STEP, oldestTime);
-  if (olderLocal.messages && olderLocal.messages.length > 0) {
-    const filteredLocal = olderLocal.messages.filter(
-      (m) => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
-    );
-    mergeRoomMessages(activeRoomId, filteredLocal, true);
-    roomHasMoreMap[activeRoomId] = Boolean(olderLocal.hasMore);
-    const box = document.getElementById('messagesContainer');
-    const prevHeight = box.scrollHeight;
-    const prevTop = box.scrollTop;
-    renderMessages(false);
-    box.scrollTop = prevTop + (box.scrollHeight - prevHeight);
-    return;
-  }
-
-  if (socket && socket.connected) {
-    socket.emit('join_room', {
-      roomId: activeRoomId,
-      limit: LOAD_MORE_STEP,
-      beforeTime: oldestTime
-    });
-  }
-}
-
-function renderMessages(scrollToBottom = true) {
-  const box = document.getElementById('messagesContainer');
-  const room = rooms.find(x => x.id === activeRoomId);
-  if (!room) return;
-
-  const allFiltered = getRoomMessages(activeRoomId).filter(
-    m => !isMessageHiddenForMe(m) && ((myProfile && m.senderId === myProfile.id) || !isUserBlocked(m.senderId))
-  );
-
-  renderedMsgIds.clear();
-  const frag = document.createDocumentFragment();
-
-  const infoBanner = document.createElement('div');
-  infoBanner.style.background = 'var(--bg-elevated)';
-  infoBanner.style.color = 'var(--text-muted)';
-  infoBanner.style.borderColor = 'var(--border-subtle)';
-  infoBanner.className = 'max-w-md mx-auto my-2 px-3.5 py-2 rounded-2xl border text-[11px] text-center';
-  infoBanner.innerText = `✨ ${room.type === 'group' ? 'Obrolan Grup' : 'Obrolan Privat'} • ${room.id}`;
-  frag.appendChild(infoBanner);
-
-  if (roomHasMoreMap[activeRoomId]) {
-    const loadMoreWrap = document.createElement('div');
-    loadMoreWrap.className = 'flex justify-center my-2';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.style.background = 'var(--bg-elevated)';
-    btn.style.color = 'var(--accent)';
-    btn.style.borderColor = 'var(--border-subtle)';
-    btn.className = 'px-3.5 py-1.5 rounded-xl border text-[11px] font-bold hover:opacity-90 transition';
-    btn.innerText = `↑ Muat ${LOAD_MORE_STEP} pesan sebelumnya`;
-    btn.onclick = loadOlderMessagesFromServer;
-    loadMoreWrap.appendChild(btn);
-    frag.appendChild(loadMoreWrap);
-  }
-
-  allFiltered.forEach(msg => {
-    renderedMsgIds.add(msg.id);
-    frag.appendChild(buildMessageElement(msg, false));
-  });
-
-  box.innerHTML = '';
-  box.appendChild(frag);
-
-  if (scrollToBottom) {
-    box.scrollTop = box.scrollHeight;
-  }
-}
-
-function setReply(msg) {
-  replyTarget = { id: msg.id, senderName: msg.senderName, text: (msg.video ? '🎬 Video' : (msg.image ? '📷 Foto' : msg.text)) };
-  document.getElementById('replySenderName').innerText = replyTarget.senderName;
-  document.getElementById('replyPreviewText').innerText = replyTarget.text;
-  document.getElementById('replyBar').classList.remove('hidden');
-  document.getElementById('msgInput').focus();
-}
-
-function cancelReply() {
-  replyTarget = null;
-  document.getElementById('replyBar').classList.add('hidden');
-}
-
-function onSelectImage(e) {
-  const f = e.target.files?.[0];
-  if (!f) return;
-
-  if (f.type && f.type.startsWith('video/')) {
-    const maxBytes = 25 * 1024 * 1024;
-    if (f.size > maxBytes) {
-      alert('Ukuran video maksimal 25 MB agar WebView dan relay tetap lancar.');
-      e.target.value = '';
-      return;
+    // Kontak & Obrolan
+    function openAddContactModal() {
+      document.getElementById('newContactIdInput').value = '';
+      document.getElementById('newContactNameInput').value = '';
+      document.getElementById('addContactModal').classList.remove('hidden');
     }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      pendingImage = null;
-      pendingVideo = ev.target.result;
-      pendingVideoName = f.name || 'video.mp4';
 
-      const imgPrev = document.getElementById('imgThumbPreview');
-      const vidPrev = document.getElementById('vidThumbPreview');
-      const badge = document.getElementById('mediaTypeBadge');
-      if (imgPrev) imgPrev.classList.add('hidden');
-      if (vidPrev) {
-        vidPrev.src = pendingVideo;
-        vidPrev.classList.remove('hidden');
-      }
-      if (badge) {
-        badge.innerText = 'VID';
-        badge.classList.remove('hidden');
-      }
-      document.getElementById('imgNamePreview').innerText = pendingVideoName;
-      document.getElementById('imagePreviewBar').classList.remove('hidden');
-    };
-    reader.readAsDataURL(f);
-    e.target.value = '';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const maxW = 680;
-      const scale = img.width > maxW ? maxW / img.width : 1;
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      pendingVideo = null;
-      pendingVideoName = '';
-      pendingImage = canvas.toDataURL('image/jpeg', 0.68);
-
-      const imgPrev = document.getElementById('imgThumbPreview');
-      const vidPrev = document.getElementById('vidThumbPreview');
-      const badge = document.getElementById('mediaTypeBadge');
-      if (vidPrev) {
-        vidPrev.pause();
-        vidPrev.removeAttribute('src');
-        vidPrev.classList.add('hidden');
-      }
-      if (badge) badge.classList.add('hidden');
-      if (imgPrev) {
-        imgPrev.src = pendingImage;
-        imgPrev.classList.remove('hidden');
-      }
-      document.getElementById('imgNamePreview').innerText = f.name;
-      document.getElementById('imagePreviewBar').classList.remove('hidden');
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(f);
-  e.target.value = '';
-}
-
-function clearImageAttachment() {
-  pendingImage = null;
-  pendingVideo = null;
-  pendingVideoName = '';
-  const imgPrev = document.getElementById('imgThumbPreview');
-  const vidPrev = document.getElementById('vidThumbPreview');
-  const badge = document.getElementById('mediaTypeBadge');
-  if (imgPrev) imgPrev.classList.remove('hidden');
-  if (vidPrev) {
-    vidPrev.pause();
-    vidPrev.removeAttribute('src');
-    vidPrev.classList.add('hidden');
-  }
-  if (badge) badge.classList.add('hidden');
-  document.getElementById('imagePreviewBar').classList.add('hidden');
-}
-
-let peerConn = null;
-let localCallStream = null;
-let callState = {
-  active: false,
-  mode: 'audio',
-  peerId: null,
-  peerName: null,
-  roomId: null,
-  pendingOffer: null,
-  muted: false,
-  cameraOff: false,
-  seconds: 0,
-  timerId: null
-};
-
-const rtcConfig = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
-  ]
-};
-
-let ringtoneCtx = null;
-let ringtoneInterval = null;
-
-function startIncomingRingtone() {
-  stopIncomingRingtone();
-  try {
-    if (navigator.vibrate) {
-      navigator.vibrate([500, 300, 500, 300, 700]);
+    function openProfileModal() {
+      document.getElementById('profileSeriesDisplay').innerText = myProfile ? `${myProfile.name} · ${myProfile.id}` : '-';
+      document.getElementById('profileModal').classList.remove('hidden');
     }
-  } catch (e) {}
 
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    ringtoneCtx = new AudioCtx();
-    const playToneBurst = () => {
-      if (!ringtoneCtx) return;
-      try {
-        if (ringtoneCtx.state === 'suspended') {
-          ringtoneCtx.resume().catch(() => {});
-        }
-        const now = ringtoneCtx.currentTime;
-        const osc1 = ringtoneCtx.createOscillator();
-        const osc2 = ringtoneCtx.createOscillator();
-        const gain = ringtoneCtx.createGain();
-        osc1.type = 'sine';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(784, now);
-        osc2.frequency.setValueAtTime(1046.5, now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(ringtoneCtx.destination);
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(now + 0.48);
-        osc2.stop(now + 0.48);
-      } catch (e) {}
-    };
-    playToneBurst();
-    ringtoneInterval = setInterval(() => {
-      playToneBurst();
-      try {
-        if (navigator.vibrate) navigator.vibrate([400, 250, 400]);
-      } catch (e) {}
-    }, 1600);
-  } catch (e) {}
-}
-
-function stopIncomingRingtone() {
-  if (ringtoneInterval) {
-    clearInterval(ringtoneInterval);
-    ringtoneInterval = null;
-  }
-  try {
-    if (navigator.vibrate) navigator.vibrate(0);
-  } catch (e) {}
-  if (ringtoneCtx) {
-    try { ringtoneCtx.close(); } catch (e) {}
-    ringtoneCtx = null;
-  }
-}
-
-function formatCallDuration(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60).toString().padStart(2, '0');
-  const rem = (s % 60).toString().padStart(2, '0');
-  return `${m}:${rem}`;
-}
-
-function startCallTimer() {
-  clearInterval(callState.timerId);
-  callState.seconds = 0;
-  document.getElementById('callTimerLabel').innerText = '00:00';
-  callState.timerId = setInterval(() => {
-    callState.seconds += 1;
-    const el = document.getElementById('callTimerLabel');
-    if (el) el.innerText = formatCallDuration(callState.seconds);
-  }, 1000);
-}
-
-function setupCallModalUI({ mode, peerId, peerName, statusText, incoming = false }) {
-  callState.mode = mode === 'video' ? 'video' : 'audio';
-  callState.peerId = peerId;
-  callState.peerName = peerName || peerId;
-  callState.muted = false;
-  callState.cameraOff = false;
-
-  const modal = document.getElementById('callModal');
-  const badge = document.getElementById('callModeBadge');
-  const statusEl = document.getElementById('callStatusLabel');
-  const nameEl = document.getElementById('callPeerName');
-  const idEl = document.getElementById('callPeerId');
-  const avEl = document.getElementById('callPeerAvatar');
-  const incControls = document.getElementById('incomingCallControls');
-  const actControls = document.getElementById('activeCallControls');
-  const camBtn = document.getElementById('toggleCamBtn');
-  const muteBtn = document.getElementById('toggleMuteBtn');
-  const localVid = document.getElementById('localVideoEl');
-  const remoteVid = document.getElementById('remoteVideoEl');
-  const fallbackBox = document.getElementById('callAvatarFallback');
-
-  badge.innerText = callState.mode === 'video' ? '📹 Panggilan Video' : '📞 Panggilan Suara';
-  statusEl.innerText = statusText || (incoming ? 'Panggilan masuk...' : 'Memanggil...');
-  nameEl.innerText = getContactAlias(peerId) || callState.peerName;
-  idEl.innerText = peerId;
-  avEl.innerText = (getContactAlias(peerId) || callState.peerName || 'U').charAt(0).toUpperCase();
-
-  if (muteBtn) muteBtn.innerText = '🎤 Mikrofon';
-  if (camBtn) {
-    camBtn.classList.toggle('hidden', callState.mode !== 'video');
-    camBtn.innerText = '📷 Kamera';
-  }
-
-  localVid.classList.toggle('hidden', callState.mode !== 'video');
-  remoteVid.classList.toggle('hidden', callState.mode !== 'video');
-  fallbackBox.classList.toggle('hidden', callState.mode === 'video');
-
-  if (incControls) incControls.classList.toggle('hidden', !incoming);
-  if (actControls) actControls.classList.toggle('hidden', incoming);
-
-  modal.classList.remove('hidden');
-}
-
-function createPeerConnection(targetPeerId) {
-  const pc = new RTCPeerConnection(rtcConfig);
-  pc.onicecandidate = (ev) => {
-    if (ev.candidate && socket && socket.connected && myProfile) {
-      socket.emit('call_ice', {
-        to: targetPeerId,
-        from: myProfile.id,
-        roomId: activeRoomId,
-        candidate: ev.candidate
-      });
+    function copyMySeriesId() {
+      if (!myProfile || !myProfile.id) return;
+      navigator.clipboard?.writeText(myProfile.id);
+      alert('Seri disalin: ' + myProfile.id);
     }
-  };
 
-  pc.ontrack = (ev) => {
-    const stream = ev.streams && ev.streams[0];
-    if (!stream) return;
-    if (callState.mode === 'video') {
-      const rVid = document.getElementById('remoteVideoEl');
-      if (rVid) {
-        rVid.srcObject = stream;
-        rVid.classList.remove('hidden');
-        document.getElementById('callAvatarFallback')?.classList.add('hidden');
-      }
-    } else {
-      const rAud = document.getElementById('remoteAudioEl');
-      if (rAud) rAud.srcObject = stream;
+    async function confirmAddContact() {
+      const rawId = (document.getElementById('newContactIdInput').value || '').trim().toUpperCase();
+      const rawName = (document.getElementById('newContactNameInput').value || '').trim();
+      if (!rawId) return alert('Masukkan seri tujuan.');
+      if (myProfile && rawId === myProfile.id) return alert('Tidak bisa menambah seri sendiri.');
+
+      await ensureContactExists(rawId, rawName || rawId);
+      closeModal('addContactModal');
+      renderChatList();
+      openChatWith(rawId);
     }
-  };
 
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'connected') {
-      document.getElementById('callStatusLabel').innerText = 'Terhubung';
-      startCallTimer();
-    } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
-      endCall(false);
-    }
-  };
-
-  return pc;
-}
-
-async function acquireCallMedia(mode) {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    throw new Error('Perangkat tidak mendukung akses kamera/mikrofon.');
-  }
-  const constraints = mode === 'video'
-    ? { audio: true, video: { facingMode: 'user' } }
-    : { audio: true, video: false };
-  const stream = await navigator.mediaDevices.getUserMedia(constraints);
-  localCallStream = stream;
-  if (mode === 'video') {
-    const lVid = document.getElementById('localVideoEl');
-    if (lVid) {
-      lVid.srcObject = stream;
-      lVid.classList.remove('hidden');
-    }
-  }
-  return stream;
-}
-
-async function startCall(mode) {
-  if (!activeRoomId || !myProfile) return;
-  const room = rooms.find(x => x.id === activeRoomId);
-  const peerId = getPeerIdFromRoom(room);
-  if (!peerId) {
-    alert('Panggilan hanya tersedia untuk obrolan privat.');
-    return;
-  }
-  if (isUserBlocked(peerId)) {
-    alert('Kontak ini sedang diblokir.');
-    return;
-  }
-  if (!socket || !socket.connected) {
-    alert('Koneksi server belum terhubung.');
-    return;
-  }
-  if (callState.active) {
-    alert('Sedang dalam panggilan.');
-    return;
-  }
-
-  try {
-    callState.active = true;
-    callState.roomId = activeRoomId;
-    setupCallModalUI({
-      mode,
-      peerId,
-      peerName: room.name,
-      statusText: 'Memanggil...',
-      incoming: false
-    });
-
-    const stream = await acquireCallMedia(mode);
-    peerConn = createPeerConnection(peerId);
-    stream.getTracks().forEach(track => peerConn.addTrack(track, stream));
-
-    const offer = await peerConn.createOffer();
-    await peerConn.setLocalDescription(offer);
-
-    socket.emit('call_offer', {
-      to: peerId,
-      from: myProfile.id,
-      fromName: myProfile.name,
-      roomId: activeRoomId,
-      mode,
-      offer
-    });
-  } catch (err) {
-    alert(err?.message || 'Gagal memulai panggilan. Pastikan izin mikrofon/kamera aktif.');
-    endCall(false);
-  }
-}
-
-async function acceptIncomingCall() {
-  stopIncomingRingtone();
-  if (!callState.pendingOffer || !callState.peerId || !socket || !socket.connected) return;
-  try {
-    document.getElementById('incomingCallControls')?.classList.add('hidden');
-    document.getElementById('activeCallControls')?.classList.remove('hidden');
-    document.getElementById('callStatusLabel').innerText = 'Menghubungkan...';
-
-    const stream = await acquireCallMedia(callState.mode);
-    peerConn = createPeerConnection(callState.peerId);
-    stream.getTracks().forEach(track => peerConn.addTrack(track, stream));
-
-    await peerConn.setRemoteDescription(new RTCSessionDescription(callState.pendingOffer));
-    const answer = await peerConn.createAnswer();
-    await peerConn.setLocalDescription(answer);
-
-    socket.emit('call_answer', {
-      to: callState.peerId,
-      from: myProfile.id,
-      roomId: callState.roomId,
-      answer
-    });
-    callState.pendingOffer = null;
-  } catch (err) {
-    alert(err?.message || 'Gagal menjawab panggilan.');
-    endCall(true);
-  }
-}
-
-function rejectIncomingCall() {
-  stopIncomingRingtone();
-  if (callState.peerId && socket && socket.connected && myProfile) {
-    socket.emit('call_end', {
-      to: callState.peerId,
-      from: myProfile.id,
-      roomId: callState.roomId,
-      reason: 'rejected'
-    });
-  }
-  endCall(false);
-}
-
-function toggleCallMute() {
-  if (!localCallStream) return;
-  callState.muted = !callState.muted;
-  localCallStream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; });
-  const btn = document.getElementById('toggleMuteBtn');
-  if (btn) btn.innerText = callState.muted ? '🔇 Dibisukan' : '🎤 Mikrofon';
-}
-
-function toggleCallCamera() {
-  if (!localCallStream || callState.mode !== 'video') return;
-  callState.cameraOff = !callState.cameraOff;
-  localCallStream.getVideoTracks().forEach(t => { t.enabled = !callState.cameraOff; });
-  const btn = document.getElementById('toggleCamBtn');
-  if (btn) btn.innerText = callState.cameraOff ? '🚫 Kamera Mati' : '📷 Kamera';
-}
-
-function endCall(notifyPeer = true) {
-  stopIncomingRingtone();
-  if (notifyPeer && callState.peerId && socket && socket.connected && myProfile) {
-    try {
-      socket.emit('call_end', {
-        to: callState.peerId,
-        from: myProfile.id,
-        roomId: callState.roomId
-      });
-    } catch (e) {}
-  }
-
-  clearInterval(callState.timerId);
-  callState.timerId = null;
-
-  if (peerConn) {
-    try { peerConn.close(); } catch (e) {}
-    peerConn = null;
-  }
-  if (localCallStream) {
-    try { localCallStream.getTracks().forEach(t => t.stop()); } catch (e) {}
-    localCallStream = null;
-  }
-
-  const rVid = document.getElementById('remoteVideoEl');
-  const lVid = document.getElementById('localVideoEl');
-  const rAud = document.getElementById('remoteAudioEl');
-  if (rVid) rVid.srcObject = null;
-  if (lVid) lVid.srcObject = null;
-  if (rAud) rAud.srcObject = null;
-
-  callState = {
-    active: false,
-    mode: 'audio',
-    peerId: null,
-    peerName: null,
-    roomId: null,
-    pendingOffer: null,
-    muted: false,
-    cameraOff: false,
-    seconds: 0,
-    timerId: null
-  };
-
-  document.getElementById('callModal')?.classList.add('hidden');
-}
-
-function bindCallSocketEvents() {
-  if (!socket) return;
-
-  socket.on('call_offer', ({ from, fromName, roomId, mode, offer }) => {
-    if (!myProfile || !from || from === myProfile.id) return;
-    if (isUserBlocked(from)) return;
-    if (callState.active) {
-      socket.emit('call_end', { to: from, from: myProfile.id, roomId, reason: 'busy' });
-      return;
-    }
-    callState.active = true;
-    callState.roomId = roomId;
-    callState.pendingOffer = offer;
-    setupCallModalUI({
-      mode: mode || 'audio',
-      peerId: from,
-      peerName: fromName || from,
-      statusText: 'Panggilan masuk...',
-      incoming: true
-    });
-    startIncomingRingtone();
-  });
-
-  socket.on('call_answer', async ({ from, answer }) => {
-    if (!peerConn || !answer || from !== callState.peerId) return;
-    try {
-      await peerConn.setRemoteDescription(new RTCSessionDescription(answer));
-      document.getElementById('callStatusLabel').innerText = 'Terhubung';
-      startCallTimer();
-    } catch (e) {}
-  });
-
-  socket.on('call_ice', async ({ from, candidate }) => {
-    if (!peerConn || !candidate || from !== callState.peerId) return;
-    try {
-      await peerConn.addIceCandidate(new RTCIceCandidate(candidate));
-    } catch (e) {}
-  });
-
-  socket.on('call_end', ({ from }) => {
-    if (!from || from === callState.peerId) {
-      endCall(false);
-    }
-  });
-}
-
-async function sendMessage() {
-  if (!activeRoomId || !myProfile) return;
-  const room = rooms.find(x => x.id === activeRoomId);
-  const peerId = getPeerIdFromRoom(room);
-  if (peerId && isUserBlocked(peerId)) return;
-
-  const inp = document.getElementById('msgInput');
-  const text = inp.value.trim();
-  if (!text && !pendingImage && !pendingVideo) return;
-
-  const targetRoomId = activeRoomId;
-  const msgObj = {
-    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    roomId: targetRoomId,
-    peerId: room && room.type === 'private' ? getPeerIdFromRoom(room) : null,
-    senderId: myProfile.id,
-    senderName: myProfile.name,
-    text: text,
-    image: pendingImage || null,
-    video: pendingVideo || null,
-    replyTo: replyTarget || null,
-    time: Date.now()
-  };
-
-  inp.value = '';
-  inp.style.height = 'auto';
-  cancelReply();
-  clearImageAttachment();
-
-  mergeRoomMessages(targetRoomId, [msgObj], false);
-  await idbPutMessages(targetRoomId, [msgObj]);
-
-  const previewText = msgObj.video ? '🎬 Video' : (msgObj.image ? '📷 Foto' : msgObj.text);
-  scheduleRoomPreviewUpdate(targetRoomId, previewText, msgObj.time);
-  enqueueIncomingMessage(msgObj);
-
-  const box = document.getElementById('messagesContainer');
-  if (box) box.scrollTop = box.scrollHeight;
-
-  if (socket && socket.connected) {
-    socket.emit('send_message', msgObj, (ack) => {
-      if (ack && ack.ok === false) {
-        alert(ack.error || 'Pesan/media gagal dikirim oleh relay server.');
-      }
-    });
-  }
-}
-
-function openNewChatModal(mode) {
-  document.getElementById('newChatTitle').innerText = mode === 'group' ? '👥 Grup' : '💬 Chat Privat';
-  document.getElementById('privateForm').classList.toggle('hidden', mode !== 'private');
-  document.getElementById('groupForm').classList.toggle('hidden', mode !== 'group');
-  document.getElementById('modalMyIdText').innerText = myProfile ? myProfile.id : '---';
-  if (mode === 'private') refreshSavedContactsDropdown();
-  document.getElementById('newChatModal').classList.remove('hidden');
-}
-
-function startPrivateChat() {
-  const peerId = document.getElementById('targetPeerIdInput').value.trim().toUpperCase();
-  const typedAlias = document.getElementById('targetPeerNameInput').value.trim();
-  const shouldSave = document.getElementById('saveNewContactCheckbox')?.checked;
-  if (!peerId) { alert('Masukkan ID teman.'); return; }
-  if (myProfile && peerId === myProfile.id) { alert('Itu ID kamu sendiri.'); return; }
-
-  if (shouldSave || typedAlias) {
-    upsertContact(peerId, typedAlias || getContactAlias(peerId) || peerId, peerId);
-  }
-
-  const resolvedName = typedAlias || getContactAlias(peerId) || peerId;
-  const pairRoomId = 'PRV-' + [myProfile.id, peerId].sort().join('_');
-  let existing = rooms.find(r => r.id === pairRoomId);
-  if (!existing) {
-    existing = { id: pairRoomId, type: 'private', peerId: peerId, name: resolvedName, lastMsg: 'Obrolan dimulai', lastTime: Date.now() };
-    rooms.unshift(existing);
-  } else if (typedAlias) {
-    existing.name = typedAlias;
-  }
-  saveRooms();
-  document.getElementById('targetPeerIdInput').value = '';
-  document.getElementById('targetPeerNameInput').value = '';
-  closeModal('newChatModal');
-  openRoom(pairRoomId);
-}
-
-function generateCandidateGroupCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let randomPart = '';
-  if (window.crypto && window.crypto.getRandomValues) {
-    const arr = new Uint32Array(6);
-    window.crypto.getRandomValues(arr);
-    for (let i = 0; i < 6; i++) {
-      randomPart += chars[arr[i] % chars.length];
-    }
-  } else {
-    for (let i = 0; i < 6; i++) {
-      randomPart += chars[Math.floor(Math.random() * chars.length)];
-    }
-  }
-  const timeTag = Date.now().toString(36).slice(-2).toUpperCase();
-  return `GRP-${randomPart}${timeTag}`;
-}
-
-async function generateUniqueGroupCode(groupName) {
-  if (!socket || !socket.connected) {
-    return generateCandidateGroupCode();
-  }
-
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const candidateCode = generateCandidateGroupCode();
-    const res = await emitWithAck('claim_group', {
-      code: candidateCode,
-      name: groupName,
-      createdBy: myProfile ? myProfile.id : 'UNKNOWN'
-    });
-    if (res && res.ok) {
-      return candidateCode;
-    }
-  }
-
-  return generateCandidateGroupCode();
-}
-
-async function createOrJoinGroup() {
-  const gName = document.getElementById('groupNameInput').value.trim() || 'Grup Baru';
-  let gCode = document.getElementById('groupCodeInput').value.trim().toUpperCase();
-  const submitBtn = document.querySelector('#groupForm button[type="button"]');
-
-  if (!gCode) {
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerText = 'Membuat kode unik...';
-    }
-    try {
-      gCode = await generateUniqueGroupCode(gName);
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerText = 'Masuk / Buat Grup';
+    async function renameActiveContact() {
+      if (!activePeerId) return;
+      const c = contacts.find((x) => x.id === activePeerId);
+      const nextName = prompt('Nama kontak:', c ? c.name : activePeerId);
+      if (nextName === null) return;
+      const cleanName = nextName.trim() || activePeerId;
+      if (c) {
+        c.name = cleanName;
+        await idbPut('contacts', c);
+        renderChatList();
+        document.getElementById('activePeerName').innerText = cleanName;
+        document.getElementById('activePeerAvatar').innerText = cleanName.slice(0, 2).toUpperCase();
       }
     }
-  } else if (socket && socket.connected) {
-    socket.emit('claim_group', {
-      code: gCode,
-      name: gName,
-      createdBy: myProfile ? myProfile.id : 'UNKNOWN'
-    });
-  }
 
-  let existing = rooms.find(r => r.id === gCode);
-  if (!existing) {
-    existing = { id: gCode, type: 'group', name: gName, lastMsg: 'Bergabung ke grup', lastTime: Date.now() };
-    rooms.unshift(existing);
-    saveRooms();
-  }
-  document.getElementById('groupNameInput').value = '';
-  document.getElementById('groupCodeInput').value = '';
-  closeModal('newChatModal');
-  openRoom(gCode);
-}
+    function openChatWith(peerId) {
+      activePeerId = String(peerId).trim().toUpperCase();
+      const c = contacts.find((x) => x.id === activePeerId);
+      const label = c ? c.name : activePeerId;
 
-function openRoomInfoModal() {
-  const r = rooms.find(x => x.id === activeRoomId);
-  if (!r) return;
-  document.getElementById('infoRoomTitle').innerText = r.name;
-  document.getElementById('infoRoomCode').innerText = r.id;
-  refreshBlockUIForActiveRoom();
-  document.getElementById('roomInfoModal').classList.remove('hidden');
-}
+      document.getElementById('emptyChatState').classList.add('hidden');
+      document.getElementById('activeChatBox').classList.remove('hidden');
+      document.getElementById('activePeerName').innerText = label;
+      document.getElementById('activePeerId').innerText = activePeerId;
+      document.getElementById('activePeerAvatar').innerText = label.slice(0, 2).toUpperCase();
 
-function leaveCurrentRoom() {
-  if (!activeRoomId) return;
-  const leavingId = activeRoomId;
-  rooms = rooms.filter(r => r.id !== leavingId);
-  saveRooms();
-  delete roomMessagesCache[leavingId];
-  idbClearRoomMessages(leavingId);
-  closeModal('roomInfoModal');
-  if (window.innerWidth < 768) {
-    backToListMobile();
-  } else {
-    activeRoomId = null;
-    document.getElementById('activeChatArea').classList.add('hidden');
-    document.getElementById('welcomeScreen').classList.remove('hidden');
-    renderRoomList();
-  }
-}
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebarPane').classList.add('hidden');
+        document.getElementById('chatPane').classList.remove('hidden');
+        document.getElementById('chatPane').classList.add('flex');
+        document.getElementById('backToChatsBtn').classList.remove('hidden');
+      }
 
-function shareInviteLink() {
-  const r = rooms.find(x => x.id === activeRoomId);
-  if (!r) return;
-  const base = location.href.split('?')[0];
-  const link = r.type === 'group'
-    ? `${base}?join=${encodeURIComponent(r.id)}&name=${encodeURIComponent(r.name)}`
-    : `${base}?chat=${encodeURIComponent(myProfile.id)}&name=${encodeURIComponent(myProfile.name)}`;
-  navigator.clipboard?.writeText(link);
-  alert(`Link disalin!\nKode: ${r.id}`);
-}
-
-function openProfileModal() {
-  if (!myProfile) return;
-  document.getElementById('profileNameInput').value = myProfile.name;
-  document.getElementById('profileIdDisplay').innerText = myProfile.id;
-  document.getElementById('profileModal').classList.remove('hidden');
-}
-
-function saveProfile() {
-  const n = document.getElementById('profileNameInput').value.trim();
-  if (n && myProfile) {
-    myProfile.name = n;
-    localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
-    refreshMyProfileUI();
-    if (socket && socket.connected && myProfile.id) {
-      socket.emit('update_profile', { id: myProfile.id, name: n });
+      renderChatList();
+      renderMessages();
     }
-  }
-  closeModal('profileModal');
-}
 
-function refreshMyProfileUI() {
-  if (!myProfile) return;
-  document.getElementById('myDisplayName').innerText = myProfile.name;
-  document.getElementById('myUserIdBadge').innerText = myProfile.id;
-  document.getElementById('myAvatar').innerText = myProfile.name.charAt(0).toUpperCase();
-}
-
-function copyMyId() {
-  if (!myProfile) return;
-  navigator.clipboard?.writeText(myProfile.id);
-  alert(`ID ${myProfile.id} disalin.`);
-}
-
-function openSettingsModal() {
-  const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
-  applyTheme(savedTheme);
-  updateBlockBadges();
-  renderBlockedList();
-  document.getElementById('settingsModal').classList.remove('hidden');
-}
-
-function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-function formatClock(ts) {
-  const d = new Date(ts);
-  return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
-}
-
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function handleUrlInvite() {
-  if (!myProfile) return;
-  const params = new URLSearchParams(location.search);
-  const joinGrp = params.get('join');
-  const chatPeer = params.get('chat');
-  const invName = params.get('name');
-  if (joinGrp) {
-    const code = joinGrp.toUpperCase();
-    if (!rooms.some(r => r.id === code)) {
-      rooms.unshift({ id: code, type: 'group', name: invName || code, lastMsg: 'Bergabung via undangan', lastTime: Date.now() });
-      saveRooms();
+    function closeActiveChat() {
+      activePeerId = null;
+      document.getElementById('sidebarPane').classList.remove('hidden');
+      document.getElementById('chatPane').classList.add('hidden');
+      document.getElementById('chatPane').classList.remove('flex');
+      document.getElementById('backToChatsBtn').classList.add('hidden');
     }
-    openRoom(code);
-  } else if (chatPeer && chatPeer.toUpperCase() !== myProfile.id) {
-    const peerId = chatPeer.toUpperCase();
-    const pairRoomId = 'PRV-' + [myProfile.id, peerId].sort().join('_');
-    if (!rooms.some(r => r.id === pairRoomId)) {
-      rooms.unshift({ id: pairRoomId, type: 'private', peerId: peerId, name: invName || peerId, lastMsg: 'Terhubung', lastTime: Date.now() });
-      saveRooms();
+
+    function renderChatList() {
+      const container = document.getElementById('chatListContainer');
+      const q = (document.getElementById('searchContactInput').value || '').trim().toLowerCase();
+      if (!container) return;
+
+      const sorted = [...contacts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const filtered = sorted.filter((c) =>
+        c.id.toLowerCase().includes(q) || (c.name || '').toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="color: var(--text-muted);" class="text-center text-xs py-10 px-4">Belum ada obrolan.<br>Tekan <b>＋</b> untuk memulai.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((c) => {
+        const peerMsgs = allMessages.filter((m) => m.peerId === c.id).sort((a, b) => a.time - b.time);
+        const lastMsg = peerMsgs[peerMsgs.length - 1];
+        const preview = lastMsg
+          ? (lastMsg.image ? '📷 Foto' : (lastMsg.text || ''))
+          : 'Ketuk untuk mengobrol';
+        const isActive = activePeerId === c.id;
+
+        return `
+          <button type="button" onclick="openChatWith('${c.id}')" style="background: ${isActive ? '#e0f2fe' : 'transparent'};" class="w-full text-left p-3 rounded-2xl flex items-center gap-3 hover:bg-slate-100 transition">
+            <div class="w-11 h-11 rounded-full flex items-center justify-center font-bold text-xs shrink-0" style="background: ${isActive ? 'var(--accent)' : '#e2e8f0'}; color: ${isActive ? '#ffffff' : '#334155'};">
+              ${(c.name || c.id).slice(0, 2).toUpperCase()}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-xs truncate">${escapeHtml(c.name || c.id)}</span>
+                <span style="color: var(--text-muted);" class="text-[10px] font-mono shrink-0">${c.id}</span>
+              </div>
+              <div style="color: var(--text-muted);" class="text-[11px] truncate mt-0.5">${escapeHtml(preview)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
     }
-    openRoom(pairRoomId);
-  }
-}
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    const lb = document.getElementById('imageLightboxModal');
-    if (lb && !lb.classList.contains('hidden')) {
-      closeImageLightbox();
+    function renderMessages() {
+      const box = document.getElementById('messagesContainer');
+      if (!box || !activePeerId) return;
+
+      const list = allMessages
+        .filter((m) => m.peerId === activePeerId)
+        .sort((a, b) => a.time - b.time);
+
+      if (list.length === 0) {
+        box.innerHTML = `<div style="color: var(--text-muted);" class="text-center text-xs py-10">Mulai kirim pesan ke <b>${escapeHtml(activePeerId)}</b>.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((m) => {
+        const isMine = myProfile && m.senderId === myProfile.id;
+        const timeStr = new Date(m.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+            <div style="background: ${isMine ? 'var(--accent)' : 'var(--bubble-other)'}; color: ${isMine ? 'var(--accent-contrast)' : 'var(--text-main)'}; border: 1px solid ${isMine ? 'transparent' : 'var(--border-subtle)'};" class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs space-y-1.5 shadow-2xs">
+              ${m.image ? `<img src="${m.image}" alt="Foto" class="rounded-xl max-h-60 object-contain" />` : ''}
+              ${m.text ? `<div class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>` : ''}
+              <div class="flex items-center justify-end gap-2 text-[10px] opacity-75">
+                <span>${timeStr}</span>
+                ${isMine ? `<button type="button" onclick="deleteMessageForEveryone('${m.id}')" class="underline font-semibold">Hapus</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.scrollTop = box.scrollHeight;
     }
-  }
-});
 
-function dismissSplashScreen() {
-  const splash = document.getElementById('splashScreen');
-  if (!splash) return;
-  setTimeout(() => {
-    splash.style.opacity = '0';
-    splash.style.transform = 'scale(1.04)';
-    setTimeout(() => splash.classList.add('hidden'), 480);
-  }, 650);
-}
-
-window.onload = async function() {
-  const savedTheme = localStorage.getItem('jefrichat_theme') || 'emerald';
-  applyTheme(savedTheme);
-  await openChatIDB().catch(() => {});
-  await fetchLatestServerUrl();
-  initRealtimeEngine();
-  await ensureUniqueDeviceProfile();
-  refreshMyProfileUI();
-  updateBlockBadges();
-  renderRoomList();
-  handleUrlInvite();
-
-  const inp = document.getElementById('msgInput');
-  inp.addEventListener('input', function() {
-    this.style.height = 'auto';
-    this.style.height = Math.min(this.scrollHeight, 112) + 'px';
-  });
-  inp.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    async function handleSendForm(e) {
       e.preventDefault();
-      sendMessage();
+      if (!activePeerId || !myProfile) return;
+      const inp = document.getElementById('messageInput');
+      const text = (inp.value || '').trim();
+      if (!text) return;
+
+      inp.value = '';
+      await dispatchOutgoingMessage({ text });
     }
-  });
 
-  dismissSplashScreen();
-};
+    async function handleAttachFile(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || !activePeerId || !myProfile) return;
 
-let lightboxCurrentSrc = '';
-let lightboxCurrentMeta = '';
-let lightboxCurrentType = 'image';
-let lightboxZoomed = false;
+      if (file.size > 1.5 * 1024 * 1024) {
+        alert('Ukuran foto maksimal 1.5 MB.');
+        return;
+      }
 
-function syncLightboxPlayButton() {
-  const vid = document.getElementById('lightboxVideoEl');
-  const playBtn = document.getElementById('lightboxPlayBtn');
-  if (!vid || !playBtn || lightboxCurrentType !== 'video') return;
-  playBtn.innerText = vid.paused ? '▶️ Putar' : '⏸️ Jeda';
-}
-
-function openImageLightbox(src, senderLabel = 'Media', metaLabel = '', mediaType = 'image') {
-  if (!src) return;
-  lightboxCurrentSrc = src;
-  lightboxCurrentMeta = metaLabel || 'JefriChat';
-  lightboxCurrentType = mediaType === 'video' ? 'video' : 'image';
-  lightboxZoomed = false;
-
-  const modal = document.getElementById('imageLightboxModal');
-  const img = document.getElementById('lightboxImgEl');
-  const vid = document.getElementById('lightboxVideoEl');
-  const senderEl = document.getElementById('lightboxSenderLabel');
-  const metaEl = document.getElementById('lightboxMetaLabel');
-  const zoomBtn = document.getElementById('lightboxZoomBtn');
-  const playBtn = document.getElementById('lightboxPlayBtn');
-  const hintEl = document.getElementById('lightboxHintText');
-
-  if (senderEl) senderEl.innerText = senderLabel || (lightboxCurrentType === 'video' ? 'Video' : 'Foto');
-  if (metaEl) metaEl.innerText = lightboxCurrentMeta;
-  if (zoomBtn) zoomBtn.innerText = '🔍 Perbesar';
-
-  if (lightboxCurrentType === 'video') {
-    if (img) {
-      img.removeAttribute('src');
-      img.style.transform = 'scale(1)';
-      img.classList.add('hidden');
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await dispatchOutgoingMessage({ text: '', image: reader.result });
+      };
+      reader.readAsDataURL(file);
     }
-    if (vid) {
-      vid.classList.remove('hidden');
-      vid.style.transform = 'scale(1)';
-      vid.src = src;
-      vid.onplay = syncLightboxPlayButton;
-      vid.onpause = syncLightboxPlayButton;
-      vid.onended = syncLightboxPlayButton;
-      vid.play().catch(() => {});
-    }
-    if (playBtn) {
-      playBtn.classList.remove('hidden');
-      playBtn.innerText = '⏸️ Jeda';
-    }
-    if (hintEl) {
-      hintEl.innerText = 'Gunakan kontrol pemutar atau tombol Putar/Jeda • Tekan Perbesar untuk zoom • Tekan Unduh untuk menyimpan';
-    }
-  } else {
-    if (vid) {
-      vid.pause();
-      vid.removeAttribute('src');
-      vid.style.transform = 'scale(1)';
-      vid.classList.add('hidden');
-    }
-    if (playBtn) playBtn.classList.add('hidden');
-    if (img) {
-      img.classList.remove('hidden');
-      img.src = src;
-      img.style.transform = 'scale(1)';
-      img.classList.remove('cursor-zoom-out', 'scale-150');
-      img.classList.add('cursor-zoom-in');
-    }
-    if (hintEl) {
-      hintEl.innerText = 'Ketuk gambar untuk memperbesar/menormalkan • Tekan Unduh untuk menyimpan ke perangkat';
-    }
-  }
 
-  if (modal) modal.classList.remove('hidden');
-}
+    async function dispatchOutgoingMessage({ text = '', image = '' }) {
+      const msgId = 'MSG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      const now = Date.now();
 
-function toggleLightboxPlay() {
-  if (lightboxCurrentType !== 'video') return;
-  const vid = document.getElementById('lightboxVideoEl');
-  if (!vid) return;
-  if (vid.paused) {
-    vid.play().catch(() => {});
-  } else {
-    vid.pause();
-  }
-  syncLightboxPlayButton();
-}
+      const localMsg = {
+        id: msgId,
+        peerId: activePeerId,
+        senderId: myProfile.id,
+        senderName: myProfile.name,
+        text,
+        image,
+        time: now
+      };
 
-function toggleLightboxZoom() {
-  const target = lightboxCurrentType === 'video'
-    ? document.getElementById('lightboxVideoEl')
-    : document.getElementById('lightboxImgEl');
-  const zoomBtn = document.getElementById('lightboxZoomBtn');
-  if (!target) return;
-  lightboxZoomed = !lightboxZoomed;
-  if (lightboxZoomed) {
-    target.style.transform = 'scale(1.65)';
-    if (lightboxCurrentType === 'image') {
-      target.classList.remove('cursor-zoom-in');
-      target.classList.add('cursor-zoom-out');
+      await idbPut('messages', localMsg);
+      allMessages.push(localMsg);
+
+      const c = contacts.find((x) => x.id === activePeerId);
+      if (c) {
+        c.updatedAt = now;
+        await idbPut('contacts', c);
+      }
+
+      renderChatList();
+      renderMessages();
+
+      await sendCourierPayload(activePeerId, 'new_message', {
+        id: msgId,
+        senderId: myProfile.id,
+        senderName: myProfile.name,
+        text,
+        image,
+        time: now
+      });
     }
-    if (zoomBtn) zoomBtn.innerText = '🔎 Normal';
-  } else {
-    target.style.transform = 'scale(1)';
-    if (lightboxCurrentType === 'image') {
-      target.classList.remove('cursor-zoom-out');
-      target.classList.add('cursor-zoom-in');
-    }
-    if (zoomBtn) zoomBtn.innerText = '🔍 Perbesar';
-  }
-}
 
-function closeImageLightbox() {
-  lightboxZoomed = false;
-  const img = document.getElementById('lightboxImgEl');
-  const vid = document.getElementById('lightboxVideoEl');
-  if (img) {
-    img.style.transform = 'scale(1)';
-  }
-  if (vid) {
-    vid.pause();
-    vid.removeAttribute('src');
-    vid.style.transform = 'scale(1)';
-  }
-  document.getElementById('imageLightboxModal')?.classList.add('hidden');
-}
+    async function deleteMessageForEveryone(msgId) {
+      if (!activePeerId || !msgId) return;
+      await idbDelete('messages', msgId);
+      allMessages = allMessages.filter((m) => m.id !== msgId);
+      renderChatList();
+      renderMessages();
 
-async function downloadLightboxImage() {
-  if (!lightboxCurrentSrc) return;
-  const isVid = lightboxCurrentType === 'video';
-  const ext = isVid ? 'mp4' : 'jpg';
-  const fileName = `jefrichat-${isVid ? 'video' : 'foto'}-${Date.now()}.${ext}`;
-  try {
-    if (lightboxCurrentSrc.startsWith('data:')) {
-      const a = document.createElement('a');
-      a.href = lightboxCurrentSrc;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      return;
+      await sendCourierPayload(activePeerId, 'message_deleted', {
+        msgId,
+        by: myProfile ? myProfile.id : ''
+      });
     }
-    const resp = await fetch(lightboxCurrentSrc);
-    const blob = await resp.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-  } catch (err) {
-    window.open(lightboxCurrentSrc, '_blank', 'noopener,noreferrer');
-  }
-}
-</script>
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function activateUserSession() {
+      if (!myProfile || !myProfile.id) return;
+      document.getElementById('headerTitle').innerText = myProfile.name || 'JefriChat';
+      document.getElementById('headerSubtitle').innerText = myProfile.id;
+      renderChatList();
+      await startSupabaseCourier(myProfile.id);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await openLocalDB();
+      contacts = await idbGetAll('contacts');
+      allMessages = await idbGetAll('messages');
+      botMessages = (await idbGetAll('bot_messages')).sort((a, b) => a.time - b.time);
+
+      if (myProfile && myProfile.id && myProfile.registered) {
+        await activateUserSession();
+      } else {
+        setConnectionBadge(false, 'Masuk');
+        openSeriesAuthModal('new', false);
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (myProfile && myProfile.id) {
+        flushPendingQueue(myProfile.id);
+      }
+    });
+  </script>
 </body>
 </html>
