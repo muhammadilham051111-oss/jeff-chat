@@ -495,6 +495,69 @@
     // =========================================================
     // TELEPON SUARA (WEBRTC LANGSUNG + NOTIFIKASI PANGGILAN)
     // =========================================================
+    let callSignalChannel = null;
+    let callSignalTargetId = null;
+    let localIceQueue = [];
+    let callConnectFallbackTimer = null;
+
+    function startCallTimerOnce() {
+      if (callDurationTimer) return;
+      callDurationSec = 0;
+      callDurationTimer = setInterval(() => {
+        callDurationSec += 1;
+        updateVoiceCallUI();
+      }, 1000);
+    }
+
+    function markCallAsConnected() {
+      clearTimeout(callConnectFallbackTimer);
+      callConnectFallbackTimer = null;
+      stopRingtoneLoop();
+      closeIncomingCallSystemNotification();
+      callState = 'connected';
+      startCallTimerOnce();
+      updateVoiceCallUI();
+    }
+
+    async function ensureCallSignalChannel(targetId) {
+      const uid = String(targetId || '').trim().toUpperCase();
+      if (!sbCourier || !uid) return null;
+
+      if (callSignalChannel && callSignalTargetId === uid) {
+        return callSignalChannel;
+      }
+
+      await closeCallSignalChannel();
+      callSignalTargetId = uid;
+      const ch = sbCourier.channel(`courier-events-${uid}`);
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve();
+        };
+        const t = setTimeout(finish, 2000);
+        ch.subscribe((status) => {
+          if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            finish();
+          }
+        });
+      });
+      callSignalChannel = ch;
+      return callSignalChannel;
+    }
+
+    async function closeCallSignalChannel() {
+      const ch = callSignalChannel;
+      callSignalChannel = null;
+      callSignalTargetId = null;
+      if (ch && sbCourier) {
+        try { await sbCourier.removeChannel(ch); } catch (_) {}
+      }
+    }
+
     function startRingtoneLoop() {
       stopRingtoneLoop();
       const playTone = () => {
@@ -556,34 +619,28 @@
     async function sendRealtimeCallSignal(targetId, eventType, dataObj) {
       const uid = String(targetId || '').trim().toUpperCase();
       if (!sbCourier || !uid) return;
-
-      const ch = sbCourier.channel(`courier-events-${uid}`);
-      await new Promise((resolve) => {
-        let done = false;
-        const finish = async () => {
-          if (done) return;
-          done = true;
-          try { await sbCourier.removeChannel(ch); } catch (_) {}
-          resolve();
-        };
-        const t = setTimeout(finish, 1800);
-        ch.subscribe(async (status) => {
-          if (status === 'SUBSCRIBED') {
-            clearTimeout(t);
-            try {
-              await ch.send({
-                type: 'broadcast',
-                event: 'courier_event',
-                payload: { eventType, data: dataObj }
-              });
-            } catch (_) {}
-            setTimeout(finish, 120);
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            clearTimeout(t);
-            finish();
-          }
+      const ch = await ensureCallSignalChannel(uid);
+      if (!ch) return;
+      try {
+        await ch.send({
+          type: 'broadcast',
+          event: 'courier_event',
+          payload: { eventType, data: dataObj }
         });
-      });
+      } catch (_) {}
+    }
+
+    async function flushLocalIceCandidates(targetPeerId, callId) {
+      if (!localIceQueue.length) return;
+      const queueCopy = [...localIceQueue];
+      localIceQueue = [];
+      for (const cand of queueCopy) {
+        await sendRealtimeCallSignal(targetPeerId, 'call_ice', {
+          callId,
+          fromId: myProfile.id,
+          candidate: cand
+        });
+      }
     }
 
     function updateVoiceCallUI() {
@@ -617,7 +674,7 @@
       } else if (callState === 'calling') {
         badgeEl.innerText = 'Memanggil...';
         badgeEl.className = 'inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700';
-        statusEl.innerText = 'Menunggu jawaban...';
+        statusEl.innerText = 'Menghubungkan jalur suara...';
         incomingBox.classList.add('hidden');
         activeBox.classList.remove('hidden');
       } else if (callState === 'connected') {
@@ -639,12 +696,16 @@
       const pc = new RTCPeerConnection(RTC_CONFIG);
 
       pc.onicecandidate = async (ev) => {
-        if (ev.candidate && myProfile) {
+        if (!ev.candidate || !myProfile) return;
+        const serialized = ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate;
+        if (pc.remoteDescription) {
           await sendRealtimeCallSignal(targetPeerId, 'call_ice', {
             callId,
             fromId: myProfile.id,
-            candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate
+            candidate: serialized
           });
+        } else {
+          localIceQueue.push(serialized);
         }
       };
 
@@ -654,22 +715,27 @@
           remoteAudio.srcObject = ev.streams[0];
           remoteAudio.play().catch(() => {});
         }
+        markCallAsConnected();
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const iceSt = pc.iceConnectionState;
+        if (iceSt === 'connected' || iceSt === 'completed') {
+          markCallAsConnected();
+        } else if (iceSt === 'failed') {
+          const statusEl = document.getElementById('callStatusText');
+          if (statusEl) statusEl.innerText = 'Jaringan memblokir koneksi langsung (NAT)';
+        }
       };
 
       pc.onconnectionstatechange = () => {
         const st = pc.connectionState;
         if (st === 'connected') {
-          stopRingtoneLoop();
-          callState = 'connected';
-          if (!callDurationTimer) {
-            callDurationSec = 0;
-            callDurationTimer = setInterval(() => {
-              callDurationSec += 1;
-              updateVoiceCallUI();
-            }, 1000);
-          }
-          updateVoiceCallUI();
-        } else if (st === 'disconnected' || st === 'failed' || st === 'closed') {
+          markCallAsConnected();
+        } else if (st === 'failed') {
+          const statusEl = document.getElementById('callStatusText');
+          if (statusEl) statusEl.innerText = 'Koneksi suara gagal tersambung';
+        } else if (st === 'closed') {
           hangupVoiceCall(false);
         }
       };
@@ -693,7 +759,7 @@
 
       try {
         localCallStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true }
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
       } catch (_) {
         alert('Izin mikrofon diperlukan untuk melakukan telepon suara.');
@@ -707,8 +773,11 @@
       activeCallPeerAvatar = c?.avatar || '';
       isCallMuted = false;
       pendingRemoteIce = [];
+      localIceQueue = [];
       callState = 'calling';
       updateVoiceCallUI();
+
+      await ensureCallSignalChannel(activeCallPeerId);
 
       rtcPeer = createPeerConnectionForCall(activeCallPeerId, activeCallId);
       localCallStream.getTracks().forEach((track) => rtcPeer.addTrack(track, localCallStream));
@@ -723,6 +792,8 @@
         fromAvatar: myProfile.avatar || '',
         sdp: { type: offer.type, sdp: offer.sdp }
       });
+
+      await flushLocalIceCandidates(activeCallPeerId, activeCallId);
     }
 
     async function handleIncomingCallSignal(eventType, data) {
@@ -750,20 +821,33 @@
         activeCallPeerAvatar = roomObj?.avatar || data.fromAvatar || '';
         incomingOfferPayload = data;
         pendingRemoteIce = [];
+        localIceQueue = [];
         isCallMuted = false;
         callState = 'ringing';
 
+        await ensureCallSignalChannel(callerId);
         updateVoiceCallUI();
         startRingtoneLoop();
         showIncomingCallSystemNotification(activeCallPeerName, callerId);
       } else if (eventType === 'call_answer') {
         if (callState !== 'calling' || data.callId !== activeCallId || !rtcPeer) return;
         stopRingtoneLoop();
+        const statusEl = document.getElementById('callStatusText');
+        if (statusEl) statusEl.innerText = 'Menyambungkan audio...';
+
         await rtcPeer.setRemoteDescription(new RTCSessionDescription(data.sdp));
         for (const cand of pendingRemoteIce) {
           try { await rtcPeer.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
         }
         pendingRemoteIce = [];
+        await flushLocalIceCandidates(activeCallPeerId, activeCallId);
+
+        clearTimeout(callConnectFallbackTimer);
+        callConnectFallbackTimer = setTimeout(() => {
+          if (callState === 'calling' && rtcPeer && (rtcPeer.iceConnectionState === 'connected' || rtcPeer.iceConnectionState === 'completed' || rtcPeer.connectionState === 'connected')) {
+            markCallAsConnected();
+          }
+        }, 1200);
       } else if (eventType === 'call_ice') {
         if (data.callId !== activeCallId || !data.candidate) return;
         if (rtcPeer && rtcPeer.remoteDescription) {
@@ -784,13 +868,15 @@
 
       try {
         localCallStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true }
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
       } catch (_) {
         alert('Izin mikrofon ditolak.');
         await rejectIncomingCall();
         return;
       }
+
+      await ensureCallSignalChannel(activeCallPeerId);
 
       rtcPeer = createPeerConnectionForCall(activeCallPeerId, activeCallId);
       localCallStream.getTracks().forEach((track) => rtcPeer.addTrack(track, localCallStream));
@@ -804,26 +890,19 @@
       const answer = await rtcPeer.createAnswer();
       await rtcPeer.setLocalDescription(answer);
 
-      callState = 'connected';
-      callDurationSec = 0;
-      clearInterval(callDurationTimer);
-      callDurationTimer = setInterval(() => {
-        callDurationSec += 1;
-        updateVoiceCallUI();
-      }, 1000);
-      updateVoiceCallUI();
-
       await sendRealtimeCallSignal(activeCallPeerId, 'call_answer', {
         callId: activeCallId,
         fromId: myProfile.id,
         sdp: { type: answer.type, sdp: answer.sdp }
       });
+
+      await flushLocalIceCandidates(activeCallPeerId, activeCallId);
+      markCallAsConnected();
     }
 
     async function rejectIncomingCall() {
       const targetId = activeCallPeerId;
       const cid = activeCallId;
-      hangupVoiceCall(false);
       if (targetId && myProfile) {
         await sendRealtimeCallSignal(targetId, 'call_end', {
           callId: cid,
@@ -831,6 +910,7 @@
           reason: 'rejected'
         });
       }
+      await hangupVoiceCall(false);
     }
 
     function toggleCallMute() {
@@ -846,11 +926,23 @@
       const targetId = activeCallPeerId;
       const cid = activeCallId;
 
+      clearTimeout(callConnectFallbackTimer);
+      callConnectFallbackTimer = null;
       stopRingtoneLoop();
       closeIncomingCallSystemNotification();
       clearInterval(callDurationTimer);
       callDurationTimer = null;
       callDurationSec = 0;
+
+      if (notifyPeer && targetId && myProfile) {
+        await sendRealtimeCallSignal(targetId, 'call_end', {
+          callId: cid,
+          fromId: myProfile.id,
+          reason: 'hangup'
+        });
+      }
+
+      await closeCallSignalChannel();
 
       if (rtcPeer) {
         try { rtcPeer.close(); } catch (_) {}
@@ -868,33 +960,12 @@
       activeCallPeerId = null;
       incomingOfferPayload = null;
       pendingRemoteIce = [];
+      localIceQueue = [];
       isCallMuted = false;
       updateVoiceCallUI();
-
-      if (notifyPeer && targetId && myProfile) {
-        await sendRealtimeCallSignal(targetId, 'call_end', {
-          callId: cid,
-          fromId: myProfile.id,
-          reason: 'hangup'
-        });
-      }
     }
 
-    function enableBrowserNotificationsManual() {
-      if (!window.Notification) {
-        alert('Browser ini belum mendukung notifikasi.');
-        return;
-      }
-      Notification.requestPermission().then((perm) => {
-        if (perm === 'granted') {
-          alert('Notifikasi browser berhasil diaktifkan.');
-        } else {
-          alert('Izin notifikasi belum diberikan di pengaturan browser.');
-        }
-      });
-    }
-
-    // =========================================================
+// =========================================================
     // VOICE NOTE (REKAM RINGAN + SIMPAN LOKAL + KIRIM VIA KURIR)
     // =========================================================
     function formatDurationClock(sec) {
@@ -963,6 +1034,7 @@
 
         vnChunks = [];
         vnDiscardOnStop = false;
+        const vnStartedAt = Date.now();
         vnRecorder = new MediaRecorder(vnStream, options);
 
         vnRecorder.ondataavailable = (ev) => {
@@ -972,7 +1044,8 @@
         };
 
         vnRecorder.onstop = async () => {
-          const recordedDur = Math.max(1, vnSeconds);
+          const elapsedSec = Math.max(1, Math.round((Date.now() - vnStartedAt) / 1000));
+          const recordedDur = Math.max(vnSeconds, elapsedSec);
           const shouldDiscard = vnDiscardOnStop;
           const mimeType = vnRecorder?.mimeType || 'audio/webm';
           const blob = new Blob(vnChunks, { type: mimeType });
@@ -1003,7 +1076,7 @@
           reader.readAsDataURL(blob);
         };
 
-        vnRecorder.start(250);
+        vnRecorder.start();
         vnSeconds = 0;
         document.getElementById('vnRecordingBar')?.classList.remove('hidden');
         const btn = document.getElementById('vnToggleBtn');
@@ -1029,6 +1102,9 @@
     async function stopAndSendVoiceNote() {
       if (vnRecorder && vnRecorder.state === 'recording') {
         vnDiscardOnStop = false;
+        try {
+          if (typeof vnRecorder.requestData === 'function') vnRecorder.requestData();
+        } catch (_) {}
         vnRecorder.stop();
       } else {
         cleanupVoiceNoteStream();
