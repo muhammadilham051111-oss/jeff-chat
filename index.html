@@ -966,8 +966,17 @@
     }
 
 // =========================================================
-    // VOICE NOTE (REKAM RINGAN + SIMPAN LOKAL + KIRIM VIA KURIR)
+    // VOICE NOTE (REKAM PCM/WAV MURNI + SIMPAN LOKAL + KIRIM VIA KURIR)
     // =========================================================
+    let vnAudioCtx = null;
+    let vnSourceNode = null;
+    let vnProcessorNode = null;
+    let vnMuteGainNode = null;
+    let vnPcmBuffers = [];
+    let vnSampleRate = 16000;
+    let vnIsRecording = false;
+    let vnStartedAt = 0;
+
     function formatDurationClock(sec) {
       const s = Math.max(0, Math.floor(Number(sec) || 0));
       const mm = String(Math.floor(s / 60)).padStart(2, '0');
@@ -975,7 +984,69 @@
       return `${mm}:${ss}`;
     }
 
+    function downsamplePcmBuffer(float32Array, inputRate, outputRate) {
+      if (outputRate >= inputRate) return float32Array;
+      const ratio = inputRate / outputRate;
+      const newLength = Math.round(float32Array.length / ratio);
+      const result = new Float32Array(newLength);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < result.length) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0;
+        let count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < float32Array.length; i++) {
+          accum += float32Array[i];
+          count++;
+        }
+        result[offsetResult] = count > 0 ? accum / count : 0;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return result;
+    }
+
+    function encodePcmToWavBlob(chunks, sampleRate) {
+      let totalSamples = 0;
+      for (const ch of chunks) totalSamples += ch.length;
+
+      const buffer = new ArrayBuffer(44 + totalSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + totalSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, totalSamples * 2, true);
+
+      let offset = 44;
+      for (const ch of chunks) {
+        for (let i = 0; i < ch.length; i++) {
+          const s = Math.max(-1, Math.min(1, ch[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
     function cleanupVoiceNoteStream() {
+      vnIsRecording = false;
       clearInterval(vnTimerInterval);
       vnTimerInterval = null;
       vnSeconds = 0;
@@ -988,24 +1059,41 @@
         btn.classList.remove('bg-rose-100', 'text-rose-700');
       }
 
+      if (vnProcessorNode) {
+        try { vnProcessorNode.disconnect(); } catch (_) {}
+        vnProcessorNode.onaudioprocess = null;
+        vnProcessorNode = null;
+      }
+      if (vnSourceNode) {
+        try { vnSourceNode.disconnect(); } catch (_) {}
+        vnSourceNode = null;
+      }
+      if (vnMuteGainNode) {
+        try { vnMuteGainNode.disconnect(); } catch (_) {}
+        vnMuteGainNode = null;
+      }
+      if (vnAudioCtx) {
+        try { vnAudioCtx.close(); } catch (_) {}
+        vnAudioCtx = null;
+      }
       if (vnStream) {
         try {
           vnStream.getTracks().forEach((t) => t.stop());
         } catch (_) {}
         vnStream = null;
       }
-      vnRecorder = null;
-      vnChunks = [];
+      vnPcmBuffers = [];
     }
 
     async function toggleVoiceNoteRecording() {
       if (!activePeerId || !myProfile) return;
-      if (vnRecorder && vnRecorder.state === 'recording') {
+      if (vnIsRecording) {
         await stopAndSendVoiceNote();
         return;
       }
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AudioCtx) {
         alert('Perangkat atau browser ini belum mendukung perekaman Voice Note.');
         return;
       }
@@ -1014,69 +1102,39 @@
         vnStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
-            noiseSuppression: true
+            noiseSuppression: true,
+            autoGainControl: true
           }
         });
 
-        const preferredTypes = [
-          'audio/webm;codecs=opus',
-          'audio/webm',
-          'audio/mp4',
-          'audio/ogg;codecs=opus'
-        ];
-        let options = { audioBitsPerSecond: 24000 };
-        for (const t of preferredTypes) {
-          if (MediaRecorder.isTypeSupported(t)) {
-            options = { mimeType: t, audioBitsPerSecond: 24000 };
-            break;
-          }
+        vnAudioCtx = new AudioCtx();
+        if (vnAudioCtx.state === 'suspended') {
+          await vnAudioCtx.resume();
         }
 
-        vnChunks = [];
-        vnDiscardOnStop = false;
-        const vnStartedAt = Date.now();
-        vnRecorder = new MediaRecorder(vnStream, options);
+        const nativeRate = vnAudioCtx.sampleRate || 48000;
+        const targetRate = 12000; // 12kHz mono 16-bit PCM = ~24 KB/detik (muat penuh hingga ~28 detik tanpa terpotong)
+        vnSampleRate = targetRate;
+        vnPcmBuffers = [];
+        vnIsRecording = true;
+        vnStartedAt = Date.now();
 
-        vnRecorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) {
-            vnChunks.push(ev.data);
-          }
+        vnSourceNode = vnAudioCtx.createMediaStreamSource(vnStream);
+        vnProcessorNode = vnAudioCtx.createScriptProcessor(4096, 1, 1);
+        vnMuteGainNode = vnAudioCtx.createGain();
+        vnMuteGainNode.gain.value = 0;
+
+        vnProcessorNode.onaudioprocess = (ev) => {
+          if (!vnIsRecording) return;
+          const inputData = ev.inputBuffer.getChannelData(0);
+          const downsampled = downsamplePcmBuffer(inputData, nativeRate, targetRate);
+          vnPcmBuffers.push(new Float32Array(downsampled));
         };
 
-        vnRecorder.onstop = async () => {
-          const elapsedSec = Math.max(1, Math.round((Date.now() - vnStartedAt) / 1000));
-          const recordedDur = Math.max(vnSeconds, elapsedSec);
-          const shouldDiscard = vnDiscardOnStop;
-          const mimeType = vnRecorder?.mimeType || 'audio/webm';
-          const blob = new Blob(vnChunks, { type: mimeType });
+        vnSourceNode.connect(vnProcessorNode);
+        vnProcessorNode.connect(vnMuteGainNode);
+        vnMuteGainNode.connect(vnAudioCtx.destination);
 
-          cleanupVoiceNoteStream();
-
-          if (shouldDiscard || blob.size === 0) return;
-          if (blob.size > VN_MAX_BYTES) {
-            alert('Durasi atau ukuran Voice Note terlalu besar. Coba rekam lebih singkat.');
-            return;
-          }
-
-          const reader = new FileReader();
-          reader.onload = async () => {
-            const dataUrl = reader.result;
-            await dispatchOutgoingMessage({
-              text: '',
-              image: '',
-              file: null,
-              audio: {
-                dataUrl,
-                duration: recordedDur,
-                size: blob.size,
-                mimeType
-              }
-            });
-          };
-          reader.readAsDataURL(blob);
-        };
-
-        vnRecorder.start();
         vnSeconds = 0;
         document.getElementById('vnRecordingBar')?.classList.remove('hidden');
         const btn = document.getElementById('vnToggleBtn');
@@ -1085,14 +1143,15 @@
           btn.classList.add('bg-rose-100', 'text-rose-700');
         }
 
+        const maxSafeSeconds = 26;
         vnTimerInterval = setInterval(async () => {
-          vnSeconds += 1;
+          vnSeconds = Math.floor((Date.now() - vnStartedAt) / 1000);
           const timerEl = document.getElementById('vnTimerText');
           if (timerEl) timerEl.innerText = formatDurationClock(vnSeconds);
-          if (vnSeconds >= VN_MAX_SECONDS) {
+          if (vnSeconds >= maxSafeSeconds) {
             await stopAndSendVoiceNote();
           }
-        }, 1000);
+        }, 250);
       } catch (_) {
         cleanupVoiceNoteStream();
         alert('Izin mikrofon ditolak atau tidak tersedia.');
@@ -1100,24 +1159,48 @@
     }
 
     async function stopAndSendVoiceNote() {
-      if (vnRecorder && vnRecorder.state === 'recording') {
-        vnDiscardOnStop = false;
-        try {
-          if (typeof vnRecorder.requestData === 'function') vnRecorder.requestData();
-        } catch (_) {}
-        vnRecorder.stop();
-      } else {
+      if (!vnIsRecording) {
         cleanupVoiceNoteStream();
+        return;
       }
+
+      vnIsRecording = false;
+      const chunksCopy = [...vnPcmBuffers];
+      const rate = vnSampleRate;
+      const elapsedSec = Math.max(1, Math.round((Date.now() - vnStartedAt) / 1000));
+
+      cleanupVoiceNoteStream();
+
+      if (chunksCopy.length === 0) return;
+
+      const wavBlob = encodePcmToWavBlob(chunksCopy, rate);
+      const actualDur = Math.max(1, Math.round(((wavBlob.size - 44) / 2) / rate), elapsedSec);
+
+      if (wavBlob.size > VN_MAX_BYTES) {
+        alert('Ukuran Voice Note terlalu besar. Coba rekam maksimal 25 detik.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        await dispatchOutgoingMessage({
+          text: '',
+          image: '',
+          file: null,
+          audio: {
+            dataUrl,
+            duration: actualDur,
+            size: wavBlob.size,
+            mimeType: 'audio/wav'
+          }
+        });
+      };
+      reader.readAsDataURL(wavBlob);
     }
 
     function cancelVoiceNoteRecording() {
-      if (vnRecorder && vnRecorder.state === 'recording') {
-        vnDiscardOnStop = true;
-        vnRecorder.stop();
-      } else {
-        cleanupVoiceNoteStream();
-      }
+      cleanupVoiceNoteStream();
     }
 
     function renderVoiceNoteHtml(audioObj) {
