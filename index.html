@@ -41,7 +41,7 @@
 
   <!-- Banner Notifikasi Pesan Masuk -->
   <div id="incomingToast" onclick="handleToastClick()" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 cursor-pointer">
-    <div class="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs shrink-0">💬</div>
+    <div id="toastAvatar" class="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">💬</div>
     <div class="min-w-0 flex-1">
       <div id="toastTitle" class="font-bold text-xs truncate">Pesan Baru</div>
       <div id="toastBody" class="text-[11px] text-slate-300 truncate">-</div>
@@ -52,7 +52,7 @@
   <header style="background: var(--bg-panel); border-color: var(--border-subtle);" class="border-b px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-xs">
     <div class="flex items-center gap-2.5 min-w-0">
       <button id="backToChatsBtn" onclick="closeActiveChat()" class="hidden md:hidden w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">←</button>
-      <div class="w-10 h-10 rounded-full flex items-center justify-center font-black text-sm shrink-0 shadow-xs" style="background: var(--accent); color: var(--accent-contrast);">JC</div>
+      <div id="headerAvatar" onclick="openProfileModal()" title="Profil Saya" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-sm shrink-0 shadow-xs overflow-hidden cursor-pointer" style="background: var(--accent); color: var(--accent-contrast);">JC</div>
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <h1 id="headerTitle" class="font-bold text-sm truncate">JefriChat</h1>
@@ -104,7 +104,7 @@
       <div id="activeChatBox" class="hidden flex-1 flex flex-col min-h-0">
         <div style="background: var(--bg-panel); border-color: var(--border-subtle);" class="px-4 py-2.5 border-b flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div id="activePeerAvatar" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0" style="background: #e0f2fe; color: var(--accent);">JC</div>
+            <div id="activePeerAvatar" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden" style="background: #e0f2fe; color: var(--accent);">JC</div>
             <div class="min-w-0">
               <div id="activePeerName" class="font-bold text-sm truncate">-</div>
               <div id="activePeerId" style="color: var(--text-muted);" class="text-[11px] font-mono truncate">-</div>
@@ -115,11 +115,24 @@
 
         <div id="messagesContainer" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2.5 select-text"></div>
 
+        <!-- Bar Status Rekaman VN -->
+        <div id="vnRecordingBar" style="background: #fef2f2; border-color: #fecaca;" class="hidden px-4 py-2 border-t flex items-center justify-between gap-2 text-xs shrink-0">
+          <div class="flex items-center gap-2 text-rose-700 font-bold">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+            <span>Merekam VN... <span id="vnTimerText" class="font-mono">00:00</span></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="cancelVoiceNoteRecording()" class="px-3 py-1 rounded-full bg-white text-slate-700 border border-slate-200 font-semibold">Batal</button>
+            <button type="button" onclick="stopAndSendVoiceNote()" class="px-3 py-1 rounded-full bg-rose-600 text-white font-bold">Kirim VN</button>
+          </div>
+        </div>
+
         <form onsubmit="handleSendForm(event)" style="background: var(--bg-panel); border-color: var(--border-subtle);" class="p-3 border-t flex items-center gap-2 shrink-0">
           <label title="Kirim File atau Foto" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer text-sm shrink-0 hover:bg-slate-100">
             📎
             <input id="fileAttachInput" type="file" accept="*/*" class="hidden" onchange="handleAttachFile(event)" />
           </label>
+          <button id="vnToggleBtn" type="button" onclick="toggleVoiceNoteRecording()" title="Rekam Voice Note" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="w-10 h-10 rounded-full flex items-center justify-center text-sm shrink-0 hover:bg-slate-100 transition">🎙️</button>
           <input id="messageInput" type="text" autocomplete="off" placeholder="Ketik pesan..." style="background: var(--bg-elevated); border-color: var(--border-subtle);" class="flex-1 px-4 py-2.5 border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/25" />
           <button type="submit" style="background: var(--accent); color: var(--accent-contrast);" class="px-4 h-10 rounded-full font-bold text-xs shrink-0 shadow-xs">Kirim</button>
         </form>
@@ -216,6 +229,24 @@
         <button type="button" onclick="closeModal('profileModal')" style="background: var(--bg-elevated);" class="w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
 
+      <!-- Foto Profil (Disimpan Lokal Perangkat) -->
+      <div style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="p-3.5 rounded-2xl flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="profileAvatarPreview" class="w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-sm overflow-hidden shrink-0 shadow-2xs" style="background: #e0f2fe; color: var(--accent);">JC</div>
+          <div class="min-w-0">
+            <div class="font-bold text-xs">Foto Profil</div>
+            <div style="color: var(--text-muted);" class="text-[11px] truncate">Tersimpan ringan di perangkat</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label style="background: var(--accent); color: var(--accent-contrast);" class="px-3 py-1.5 rounded-full text-[11px] font-bold cursor-pointer">
+            Ubah
+            <input id="profileAvatarInput" type="file" accept="image/*" class="hidden" onchange="handleProfileAvatarChange(event)" />
+          </label>
+          <button type="button" onclick="removeMyProfileAvatar()" style="background: var(--bg-hover);" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold">Hapus</button>
+        </div>
+      </div>
+
       <div style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);" class="p-3.5 rounded-2xl space-y-1.5 text-xs">
         <div style="color: var(--text-muted);">Seri Aktif</div>
         <div class="flex items-center justify-between gap-2">
@@ -307,9 +338,10 @@
 
     let sbPendingChannel = null;
     let sbBroadcastChannel = null;
+    let sbPresenceChannel = null;
     let sbPollTimer = null;
 
-    const IDB_NAME = 'JefriChatApp_Store_V3';
+    const IDB_NAME = 'JefriChatApp_Store_V5';
     const IDB_VERSION = 1;
     let idb = null;
 
@@ -388,10 +420,262 @@
     let toastTimeout = null;
     const seenEventIds = new Set();
 
+    // State Voice Note (VN)
+    let vnRecorder = null;
+    let vnStream = null;
+    let vnChunks = [];
+    let vnTimerInterval = null;
+    let vnSeconds = 0;
+    let vnDiscardOnStop = false;
+    const VN_MAX_SECONDS = 45;
+    const VN_MAX_BYTES = 700 * 1024; // ~700 KB agar tetap ringan di kurir
+
     try {
       myProfile = JSON.parse(localStorage.getItem('jefrichat_profile') || 'null');
     } catch (_) {
       myProfile = null;
+    }
+
+    // =========================================================
+    // VOICE NOTE (REKAM RINGAN + SIMPAN LOKAL + KIRIM VIA KURIR)
+    // =========================================================
+    function formatDurationClock(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    function cleanupVoiceNoteStream() {
+      clearInterval(vnTimerInterval);
+      vnTimerInterval = null;
+      vnSeconds = 0;
+      const timerEl = document.getElementById('vnTimerText');
+      if (timerEl) timerEl.innerText = '00:00';
+      document.getElementById('vnRecordingBar')?.classList.add('hidden');
+      const btn = document.getElementById('vnToggleBtn');
+      if (btn) {
+        btn.innerText = '🎙️';
+        btn.classList.remove('bg-rose-100', 'text-rose-700');
+      }
+
+      if (vnStream) {
+        try {
+          vnStream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+        vnStream = null;
+      }
+      vnRecorder = null;
+      vnChunks = [];
+    }
+
+    async function toggleVoiceNoteRecording() {
+      if (!activePeerId || !myProfile) return;
+      if (vnRecorder && vnRecorder.state === 'recording') {
+        await stopAndSendVoiceNote();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        alert('Perangkat atau browser ini belum mendukung perekaman Voice Note.');
+        return;
+      }
+
+      try {
+        vnStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true
+          }
+        });
+
+        const preferredTypes = [
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/mp4',
+          'audio/ogg;codecs=opus'
+        ];
+        let options = { audioBitsPerSecond: 24000 };
+        for (const t of preferredTypes) {
+          if (MediaRecorder.isTypeSupported(t)) {
+            options = { mimeType: t, audioBitsPerSecond: 24000 };
+            break;
+          }
+        }
+
+        vnChunks = [];
+        vnDiscardOnStop = false;
+        vnRecorder = new MediaRecorder(vnStream, options);
+
+        vnRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            vnChunks.push(ev.data);
+          }
+        };
+
+        vnRecorder.onstop = async () => {
+          const recordedDur = Math.max(1, vnSeconds);
+          const shouldDiscard = vnDiscardOnStop;
+          const mimeType = vnRecorder?.mimeType || 'audio/webm';
+          const blob = new Blob(vnChunks, { type: mimeType });
+
+          cleanupVoiceNoteStream();
+
+          if (shouldDiscard || blob.size === 0) return;
+          if (blob.size > VN_MAX_BYTES) {
+            alert('Durasi atau ukuran Voice Note terlalu besar. Coba rekam lebih singkat.');
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const dataUrl = reader.result;
+            await dispatchOutgoingMessage({
+              text: '',
+              image: '',
+              file: null,
+              audio: {
+                dataUrl,
+                duration: recordedDur,
+                size: blob.size,
+                mimeType
+              }
+            });
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        vnRecorder.start(250);
+        vnSeconds = 0;
+        document.getElementById('vnRecordingBar')?.classList.remove('hidden');
+        const btn = document.getElementById('vnToggleBtn');
+        if (btn) {
+          btn.innerText = '⏹️';
+          btn.classList.add('bg-rose-100', 'text-rose-700');
+        }
+
+        vnTimerInterval = setInterval(async () => {
+          vnSeconds += 1;
+          const timerEl = document.getElementById('vnTimerText');
+          if (timerEl) timerEl.innerText = formatDurationClock(vnSeconds);
+          if (vnSeconds >= VN_MAX_SECONDS) {
+            await stopAndSendVoiceNote();
+          }
+        }, 1000);
+      } catch (_) {
+        cleanupVoiceNoteStream();
+        alert('Izin mikrofon ditolak atau tidak tersedia.');
+      }
+    }
+
+    async function stopAndSendVoiceNote() {
+      if (vnRecorder && vnRecorder.state === 'recording') {
+        vnDiscardOnStop = false;
+        vnRecorder.stop();
+      } else {
+        cleanupVoiceNoteStream();
+      }
+    }
+
+    function cancelVoiceNoteRecording() {
+      if (vnRecorder && vnRecorder.state === 'recording') {
+        vnDiscardOnStop = true;
+        vnRecorder.stop();
+      } else {
+        cleanupVoiceNoteStream();
+      }
+    }
+
+    function renderVoiceNoteHtml(audioObj) {
+      if (!audioObj || !audioObj.dataUrl) return '';
+      const durText = formatDurationClock(audioObj.duration || 0);
+      return `
+        <div class="space-y-1 min-w-[180px]">
+          <div class="flex items-center justify-between text-[10px] opacity-80">
+            <span>🎙️ Voice Note</span>
+            <span class="font-mono">${escapeHtml(durText)}</span>
+          </div>
+          <audio controls preload="metadata" src="${escapeHtml(audioObj.dataUrl)}" class="w-52 max-w-full h-8"></audio>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // FOTO PROFIL LOKAL (KOMPRES KECIL ~5-10 KB, TANPA BEBAN DB)
+    // =========================================================
+    function compressAvatarToTinyDataUrl(file, maxSize = 112, quality = 0.68) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca gambar'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Gambar tidak valid'));
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = maxSize;
+            canvas.height = maxSize;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Canvas tidak tersedia'));
+
+            const side = Math.min(img.width, img.height);
+            const sx = (img.width - side) / 2;
+            const sy = (img.height - side) / 2;
+
+            ctx.clearRect(0, 0, maxSize, maxSize);
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderAvatarInnerHtml(avatarUrl, fallbackText) {
+      if (avatarUrl) {
+        return `<img src="${escapeHtml(avatarUrl)}" alt="Foto" class="w-full h-full object-cover" />`;
+      }
+      return escapeHtml(fallbackText || 'JC');
+    }
+
+    function refreshMyAvatarUI() {
+      const label = (myProfile?.name || myProfile?.id || 'JC').slice(0, 2).toUpperCase();
+      const avatarUrl = myProfile?.avatar || '';
+
+      const headerAvatar = document.getElementById('headerAvatar');
+      if (headerAvatar) {
+        headerAvatar.innerHTML = renderAvatarInnerHtml(avatarUrl, label);
+      }
+
+      const previewEl = document.getElementById('profileAvatarPreview');
+      if (previewEl) {
+        previewEl.innerHTML = renderAvatarInnerHtml(avatarUrl, label);
+      }
+    }
+
+    async function handleProfileAvatarChange(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || !myProfile) return;
+
+      try {
+        const tinyAvatar = await compressAvatarToTinyDataUrl(file, 112, 0.68);
+        myProfile.avatar = tinyAvatar;
+        myProfile.avatarUpdatedAt = Date.now();
+        localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+        refreshMyAvatarUI();
+      } catch (err) {
+        alert(err.message || 'Gagal memproses foto profil.');
+      }
+    }
+
+    function removeMyProfileAvatar() {
+      if (!myProfile) return;
+      delete myProfile.avatar;
+      myProfile.avatarUpdatedAt = Date.now();
+      localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
+      refreshMyAvatarUI();
     }
 
     function playNotifSound() {
@@ -412,11 +696,15 @@
       } catch (_) {}
     }
 
-    function showIncomingToast(title, body, targetId) {
+    function showIncomingToast(title, body, targetId, avatarUrl = '') {
       toastTargetId = targetId;
       const el = document.getElementById('incomingToast');
+      const avatarEl = document.getElementById('toastAvatar');
       document.getElementById('toastTitle').innerText = title || 'Pesan Baru';
       document.getElementById('toastBody').innerText = body || '';
+      if (avatarEl) {
+        avatarEl.innerHTML = avatarUrl ? renderAvatarInnerHtml(avatarUrl, '💬') : '💬';
+      }
       el.classList.remove('hidden');
       playNotifSound();
 
@@ -596,7 +884,7 @@
         return;
       }
 
-      myProfile = { id: sid, name: displayName, registered: true };
+      myProfile = { id: sid, name: displayName, registered: true, avatar: myProfile?.avatar || '' };
       localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
       document.getElementById('newSeriesPassInput').value = '';
       seriesAllowClose = true;
@@ -645,7 +933,7 @@
         return;
       }
 
-      myProfile = { id: row.series_id, name: row.display_name || row.series_id, registered: true };
+      myProfile = { id: row.series_id, name: row.display_name || row.series_id, registered: true, avatar: myProfile?.avatar || '' };
       localStorage.setItem('jefrichat_profile', JSON.stringify(myProfile));
       document.getElementById('oldSeriesPassInput').value = '';
       seriesAllowClose = true;
@@ -658,8 +946,10 @@
       location.reload();
     }
 
-    // Kurir Supabase: simpan sementara di pending_events -> kirim saat online -> langsung hapus
-    async function ensureRoomInList(roomId, fallbackName = '', isGroup = false, members = []) {
+    // =========================================================
+    // KURIR SUPABASE & ANTREAN LOKAL PENGIRIM SAAT PENERIMA OFFLINE
+    // =========================================================
+    async function ensureRoomInList(roomId, fallbackName = '', isGroup = false, members = [], avatarUrl = '') {
       const rid = String(roomId || '').trim().toUpperCase();
       if (!rid || (myProfile && rid === myProfile.id)) return;
       let existing = contacts.find((c) => c.id === rid);
@@ -669,6 +959,7 @@
           name: fallbackName || rid,
           isGroup: Boolean(isGroup || rid.startsWith('GRP-')),
           members: Array.isArray(members) ? members : [],
+          avatar: avatarUrl || '',
           unread: 0,
           updatedAt: Date.now()
         };
@@ -676,12 +967,89 @@
         await idbPut('contacts', existing);
       } else {
         if (fallbackName && existing.name === existing.id) existing.name = fallbackName;
+        if (avatarUrl && !existing.isGroup) existing.avatar = avatarUrl;
         if (Array.isArray(members) && members.length > 0) {
           existing.members = Array.from(new Set([...(existing.members || []), ...members]));
         }
         await idbPut('contacts', existing);
       }
       return existing;
+    }
+
+    async function trackMyOnlinePresence(userId) {
+      const uid = String(userId || '').trim().toUpperCase();
+      if (!sbCourier || !uid) return;
+
+      if (sbPresenceChannel) {
+        try {
+          await sbCourier.removeChannel(sbPresenceChannel);
+        } catch (_) {}
+        sbPresenceChannel = null;
+      }
+
+      sbPresenceChannel = sbCourier.channel(`courier-user-${uid}`, {
+        config: { presence: { key: uid } }
+      });
+
+      sbPresenceChannel.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          try {
+            await sbPresenceChannel.track({ online_at: new Date().toISOString() });
+          } catch (_) {}
+        }
+      });
+    }
+
+    async function isRecipientOnlineNow(recipientId) {
+      const targetId = String(recipientId || '').trim().toUpperCase();
+      if (!sbCourier || !targetId) return false;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const ch = sbCourier.channel(`courier-user-${targetId}`, {
+          config: { presence: { key: myProfile?.id || 'sender' } }
+        });
+
+        const finish = async (result) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try {
+            await sbCourier.removeChannel(ch);
+          } catch (_) {}
+          resolve(result);
+        };
+
+        const timer = setTimeout(() => finish(false), 950);
+
+        const checkState = () => {
+          const state = ch.presenceState();
+          const keys = Object.keys(state || {}).map((k) => String(k).toUpperCase());
+          if (keys.includes(targetId)) {
+            finish(true);
+          }
+        };
+
+        ch.on('presence', { event: 'sync' }, checkState);
+        ch.on('presence', { event: 'join' }, checkState);
+
+        ch.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            checkState();
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            finish(false);
+          }
+        });
+      });
+    }
+
+    function getMessagePreviewText(msg) {
+      if (!msg) return '';
+      if (msg.audio) return `🎙️ Voice Note (${formatDurationClock(msg.audio.duration || 0)})`;
+      if (msg.image) return '📷 Foto';
+      if (msg.file) return `📎 ${msg.file.name || 'File'}`;
+      return msg.text || '';
     }
 
     async function handleIncomingCourierEvent(eventType, payload, pendingRowId = null) {
@@ -706,11 +1074,16 @@
           return;
         }
 
+        if (payload.senderAvatar) {
+          await ensureRoomInList(senderId, payload.senderName || senderId, false, [], payload.senderAvatar);
+        }
+
         const roomObj = await ensureRoomInList(
           threadId,
           isGroupMsg ? (payload.groupName || threadId) : (payload.senderName || senderId),
           isGroupMsg,
-          payload.members || []
+          payload.members || [],
+          isGroupMsg ? '' : (payload.senderAvatar || '')
         );
 
         const normalizedMsg = {
@@ -734,15 +1107,17 @@
 
         renderChatList();
         if (activePeerId === threadId) {
+          const activeAvatarEl = document.getElementById('activePeerAvatar');
+          if (activeAvatarEl && !isGroupMsg && roomObj?.avatar) {
+            activeAvatarEl.innerHTML = renderAvatarInnerHtml(roomObj.avatar, (roomObj.name || threadId).slice(0, 2).toUpperCase());
+          }
           renderMessages();
         } else {
           const senderLabel = isGroupMsg
             ? `${payload.senderName || senderId} di ${payload.groupName || threadId}`
             : (payload.senderName || senderId);
-          const snippet = normalizedMsg.image
-            ? '📷 Mengirim foto'
-            : (normalizedMsg.file ? `📎 ${normalizedMsg.file.name || 'Mengirim file'}` : (normalizedMsg.text || 'Pesan baru'));
-          showIncomingToast(senderLabel, snippet, threadId);
+          const snippet = getMessagePreviewText(normalizedMsg) || 'Pesan baru';
+          showIncomingToast(senderLabel, snippet, threadId, payload.senderAvatar || '');
         }
       } else if (eventType === 'message_deleted' && payload && payload.msgId) {
         await idbDelete('messages', payload.msgId);
@@ -773,6 +1148,80 @@
       }
     }
 
+    async function sendCourierPayload(targetRecipientId, eventType, dataObj) {
+      const targetId = String(targetRecipientId || '').trim().toUpperCase();
+      if (!sbCourier || !targetId) return;
+
+      const { error } = await sbCourier.from('pending_events').insert({
+        recipient_id: targetId,
+        event_type: eventType,
+        payload: dataObj
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+    }
+
+    async function flushOutgoingQueue() {
+      if (!sbCourier || !myProfile || !myProfile.id) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+      const queuedMsgs = allMessages
+        .filter((m) => m.senderId === myProfile.id && m.deliveryStatus === 'queued')
+        .sort((a, b) => a.time - b.time);
+
+      for (const m of queuedMsgs) {
+        const c = contacts.find((x) => x.id === m.peerId);
+        const isGrp = Boolean(m.isGroup || (m.peerId && m.peerId.startsWith('GRP-')));
+        const defaultRecipients = isGrp
+          ? (c?.members || []).filter((id) => id && id !== myProfile.id)
+          : [m.peerId];
+
+        const targets = Array.isArray(m.pendingRecipients) && m.pendingRecipients.length > 0
+          ? [...m.pendingRecipients]
+          : [...defaultRecipients];
+
+        const payloadToSend = {
+          id: m.id,
+          senderId: myProfile.id,
+          senderName: myProfile.name,
+          senderAvatar: myProfile.avatar || '',
+          isGroup: isGrp,
+          groupId: isGrp ? m.peerId : null,
+          groupName: isGrp ? (c?.name || m.peerId) : null,
+          members: isGrp ? (c?.members || []) : [],
+          text: m.text || '',
+          image: m.image || '',
+          file: m.file || null,
+          audio: m.audio || null,
+          time: m.time
+        };
+
+        const stillWaiting = [];
+
+        for (const targetId of targets) {
+          const peerOnline = await isRecipientOnlineNow(targetId);
+          if (!peerOnline) {
+            stillWaiting.push(targetId);
+            continue;
+          }
+
+          try {
+            await sendCourierPayload(targetId, 'new_message', payloadToSend);
+          } catch (_) {
+            stillWaiting.push(targetId);
+          }
+        }
+
+        m.pendingRecipients = stillWaiting;
+        m.deliveryStatus = stillWaiting.length === 0 ? 'sent' : 'queued';
+        await idbPut('messages', m);
+      }
+
+      renderMessages();
+    }
+
     async function startSupabaseCourier(userId) {
       if (!sbCourier || !userId) return;
       const uid = String(userId).trim().toUpperCase();
@@ -788,7 +1237,9 @@
       clearInterval(sbPollTimer);
 
       setConnectionBadge(true, 'Online');
+      await trackMyOnlinePresence(uid);
       await flushPendingQueue(uid);
+      await flushOutgoingQueue();
 
       sbPendingChannel = sbCourier
         .channel(`courier-pending-${uid}`)
@@ -812,29 +1263,19 @@
         .subscribe();
 
       sbBroadcastChannel = sbCourier
-        .channel(`courier-user-${uid}`)
+        .channel(`courier-events-${uid}`)
         .on('broadcast', { event: 'courier_event' }, async ({ payload }) => {
           if (!payload) return;
           await handleIncomingCourierEvent(payload.eventType, payload.data, null);
         })
         .subscribe();
 
-      sbPollTimer = setInterval(() => {
+      sbPollTimer = setInterval(async () => {
         if (!document.hidden) {
-          flushPendingQueue(uid);
+          await flushPendingQueue(uid);
+          await flushOutgoingQueue();
         }
-      }, 2500);
-    }
-
-    async function sendCourierPayload(targetRecipientId, eventType, dataObj) {
-      const targetId = String(targetRecipientId || '').trim().toUpperCase();
-      if (!sbCourier || !targetId) return;
-
-      await sbCourier.from('pending_events').insert({
-        recipient_id: targetId,
-        event_type: eventType,
-        payload: dataObj
-      });
+      }, 3000);
     }
 
     // Grup
@@ -875,7 +1316,7 @@
       openChatWith(gid);
     }
 
-    // Jeff Bot (Identitas murni JeffriChat)
+    // Jeff Bot
     function toggleBotSettings() {
       const box = document.getElementById('botApiSettingsBox');
       box.classList.toggle('hidden');
@@ -1045,7 +1486,7 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // Kontak, Grup & Kirim Pesan / File
+    // Kontak, Grup & Kirim Pesan / File / VN
     function setListFilter(mode) {
       listFilter = mode;
       const btns = {
@@ -1073,6 +1514,7 @@
     }
 
     function openProfileModal() {
+      refreshMyAvatarUI();
       document.getElementById('profileSeriesDisplay').innerText = myProfile ? `${myProfile.name} · ${myProfile.id}` : '-';
       document.getElementById('profileModal').classList.remove('hidden');
     }
@@ -1106,11 +1548,16 @@
         await idbPut('contacts', c);
         renderChatList();
         document.getElementById('activePeerName').innerText = cleanName;
-        document.getElementById('activePeerAvatar').innerText = cleanName.slice(0, 2).toUpperCase();
+        const isGrp = Boolean(c.isGroup || activePeerId.startsWith('GRP-'));
+        document.getElementById('activePeerAvatar').innerHTML = renderAvatarInnerHtml(
+          isGrp ? '' : (c.avatar || ''),
+          isGrp ? '👥' : cleanName.slice(0, 2).toUpperCase()
+        );
       }
     }
 
     async function openChatWith(peerId) {
+      cancelVoiceNoteRecording();
       activePeerId = String(peerId).trim().toUpperCase();
       const c = contacts.find((x) => x.id === activePeerId);
       if (c && c.unread) {
@@ -1119,13 +1566,15 @@
       }
 
       const label = c ? c.name : activePeerId;
+      const isGrp = Boolean(c?.isGroup || activePeerId.startsWith('GRP-'));
       document.getElementById('emptyChatState').classList.add('hidden');
       document.getElementById('activeChatBox').classList.remove('hidden');
       document.getElementById('activePeerName').innerText = label;
       document.getElementById('activePeerId').innerText = activePeerId;
-      document.getElementById('activePeerAvatar').innerText = (c?.isGroup || activePeerId.startsWith('GRP-'))
-        ? '👥'
-        : label.slice(0, 2).toUpperCase();
+      document.getElementById('activePeerAvatar').innerHTML = renderAvatarInnerHtml(
+        isGrp ? '' : (c?.avatar || ''),
+        isGrp ? '👥' : label.slice(0, 2).toUpperCase()
+      );
 
       if (window.innerWidth < 768) {
         document.getElementById('sidebarPane').classList.add('hidden');
@@ -1139,6 +1588,7 @@
     }
 
     function closeActiveChat() {
+      cancelVoiceNoteRecording();
       activePeerId = null;
       document.getElementById('sidebarPane').classList.remove('hidden');
       document.getElementById('chatPane').classList.add('hidden');
@@ -1169,17 +1619,21 @@
         const peerMsgs = allMessages.filter((m) => m.peerId === c.id).sort((a, b) => a.time - b.time);
         const lastMsg = peerMsgs[peerMsgs.length - 1];
         const preview = lastMsg
-          ? (lastMsg.image ? '📷 Foto' : (lastMsg.file ? `📎 ${lastMsg.file.name || 'File'}` : (lastMsg.text || '')))
+          ? (getMessagePreviewText(lastMsg) || '')
           : (isGrp ? 'Grup siap dipakai' : 'Ketuk untuk mengobrol');
         const isActive = activePeerId === c.id;
         const badgeHtml = c.unread > 0
           ? `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-sky-600 text-white">${c.unread}</span>`
           : '';
+        const avatarInner = renderAvatarInnerHtml(
+          isGrp ? '' : (c.avatar || ''),
+          isGrp ? '👥' : (c.name || c.id).slice(0, 2).toUpperCase()
+        );
 
         return `
           <button type="button" onclick="openChatWith('${c.id}')" style="background: ${isActive ? '#e0f2fe' : 'transparent'};" class="w-full text-left p-3 rounded-2xl flex items-center gap-3 hover:bg-slate-100 transition">
-            <div class="w-11 h-11 rounded-full flex items-center justify-center font-bold text-xs shrink-0" style="background: ${isActive ? 'var(--accent)' : '#e2e8f0'}; color: ${isActive ? '#ffffff' : '#334155'};">
-              ${isGrp ? '👥' : (c.name || c.id).slice(0, 2).toUpperCase()}
+            <div class="w-11 h-11 rounded-full flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden" style="background: ${isActive ? 'var(--accent)' : '#e2e8f0'}; color: ${isActive ? '#ffffff' : '#334155'};">
+              ${avatarInner}
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
@@ -1233,17 +1687,20 @@
         const isMine = myProfile && m.senderId === myProfile.id;
         const timeStr = new Date(m.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         const fileHtml = m.file ? renderFileAttachmentHtml(m.file, isMine) : '';
+        const audioHtml = m.audio ? renderVoiceNoteHtml(m.audio) : '';
+        const statusIcon = m.deliveryStatus === 'queued' ? '⏳' : '✓';
 
         return `
           <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
             <div style="background: ${isMine ? 'var(--accent)' : 'var(--bubble-other)'}; color: ${isMine ? 'var(--accent-contrast)' : 'var(--text-main)'}; border: 1px solid ${isMine ? 'transparent' : 'var(--border-subtle)'};" class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs space-y-1.5 shadow-2xs">
               ${(!isMine && isGrp) ? `<div class="text-[10px] font-bold opacity-75">${escapeHtml(m.senderName || m.senderId)}</div>` : ''}
               ${m.image ? `<img src="${m.image}" alt="Foto" class="rounded-xl max-h-60 object-contain" />` : ''}
+              ${audioHtml}
               ${fileHtml}
               ${m.text ? `<div class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>` : ''}
               <div class="flex items-center justify-end gap-2 text-[10px] opacity-75">
                 <span>${timeStr}</span>
-                ${isMine ? `<button type="button" onclick="deleteMessageForEveryone('${m.id}')" class="underline font-semibold">Hapus</button>` : ''}
+                ${isMine ? `<span title="${m.deliveryStatus === 'queued' ? 'Disimpan di HP, menunggu penerima online' : 'Terkirim lewat kurir'}">${statusIcon}</span><button type="button" onclick="deleteMessageForEveryone('${m.id}')" class="underline font-semibold">Hapus</button>` : ''}
               </div>
             </div>
           </div>
@@ -1279,11 +1736,12 @@
       reader.onload = async () => {
         const dataUrl = reader.result;
         if (isImage) {
-          await dispatchOutgoingMessage({ text: '', image: dataUrl, file: null });
+          await dispatchOutgoingMessage({ text: '', image: dataUrl, file: null, audio: null });
         } else {
           await dispatchOutgoingMessage({
             text: '',
             image: '',
+            audio: null,
             file: {
               name: file.name || 'berkas',
               type: file.type || 'application/octet-stream',
@@ -1296,11 +1754,14 @@
       reader.readAsDataURL(file);
     }
 
-    async function dispatchOutgoingMessage({ text = '', image = '', file = null }) {
+    async function dispatchOutgoingMessage({ text = '', image = '', file = null, audio = null }) {
       const msgId = 'MSG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       const now = Date.now();
       const c = contacts.find((x) => x.id === activePeerId);
       const isGrp = Boolean(c?.isGroup || activePeerId.startsWith('GRP-'));
+      const pendingRecipients = isGrp
+        ? (c?.members || []).filter((id) => id && id !== myProfile.id)
+        : [activePeerId];
 
       const localMsg = {
         id: msgId,
@@ -1313,7 +1774,10 @@
         text,
         image,
         file,
-        time: now
+        audio,
+        time: now,
+        deliveryStatus: 'queued',
+        pendingRecipients
       };
 
       await idbPut('messages', localMsg);
@@ -1326,30 +1790,7 @@
 
       renderChatList();
       renderMessages();
-
-      const payloadToSend = {
-        id: msgId,
-        senderId: myProfile.id,
-        senderName: myProfile.name,
-        isGroup: isGrp,
-        groupId: isGrp ? activePeerId : null,
-        groupName: isGrp ? (c?.name || activePeerId) : null,
-        members: isGrp ? (c?.members || []) : [],
-        text,
-        image,
-        file,
-        time: now
-      };
-
-      if (isGrp && Array.isArray(c?.members) && c.members.length > 0) {
-        for (const mId of c.members) {
-          if (mId && mId !== myProfile.id) {
-            await sendCourierPayload(mId, 'new_message', payloadToSend);
-          }
-        }
-      } else {
-        await sendCourierPayload(activePeerId, 'new_message', payloadToSend);
-      }
+      await flushOutgoingQueue();
     }
 
     async function deleteMessageForEveryone(msgId) {
@@ -1386,6 +1827,7 @@
       if (!myProfile || !myProfile.id) return;
       document.getElementById('headerTitle').innerText = myProfile.name || 'JefriChat';
       document.getElementById('headerSubtitle').innerText = myProfile.id;
+      refreshMyAvatarUI();
       renderChatList();
       await startSupabaseCourier(myProfile.id);
     }
@@ -1404,9 +1846,11 @@
       }
     });
 
-    window.addEventListener('online', () => {
+    window.addEventListener('online', async () => {
       if (myProfile && myProfile.id) {
-        flushPendingQueue(myProfile.id);
+        await trackMyOnlinePresence(myProfile.id);
+        await flushPendingQueue(myProfile.id);
+        await flushOutgoingQueue();
       }
     });
   </script>
